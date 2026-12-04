@@ -49,6 +49,7 @@ public sealed class SessionTracker(Func<DateTime> utcNow, Func<string?, string?>
         public bool MainWorking;
         public readonly HashSet<string> ActiveAgents = new();
         public bool Done;
+        public DateTime DoneAtUtc;
         public readonly Dictionary<string, (string Text, long Seq)> Asking = new();
         public DateTime LastUpdateUtc;
 
@@ -158,6 +159,7 @@ public sealed class SessionTracker(Func<DateTime> utcNow, Func<string?, string?>
                 state.Asking.Remove(MainAgent);
                 if (!state.Done) alert = AlertKind.Done;
                 state.Done = true;
+                state.DoneAtUtc = state.LastUpdateUtc;
                 break;
         }
 
@@ -171,6 +173,21 @@ public sealed class SessionTracker(Func<DateTime> utcNow, Func<string?, string?>
     {
         var any = false;
         foreach (var s in _sessions.Values.Where(s => s.Done))
+        {
+            s.Done = false;
+            any = true;
+        }
+        if (!any) return;
+        RemoveEmpty();
+        Changed?.Invoke();
+    }
+
+    /// <summary>Dismisses "Bitti" that has been showing longer than <paramref name="maxAge"/>.</summary>
+    public void DismissDoneOlderThan(TimeSpan maxAge)
+    {
+        var cutoff = utcNow() - maxAge;
+        var any = false;
+        foreach (var s in _sessions.Values.Where(s => s.Done && s.DoneAtUtc < cutoff))
         {
             s.Done = false;
             any = true;

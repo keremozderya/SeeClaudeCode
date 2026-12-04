@@ -372,6 +372,31 @@ public class SessionTrackerTests
         Assert.Equal(2, calls); // prompt + stop
     }
 
+    [Fact]
+    public void Done_dismisses_itself_after_the_given_time()
+    {
+        _t.Apply(Ev("old", HookKind.Stop));
+        _now = _now.AddMinutes(4);
+        _t.Apply(Ev("new", HookKind.Stop));
+        _t.Apply(Ev("w", HookKind.UserPromptSubmit));
+        _now = _now.AddMinutes(2);
+        _t.DismissDoneOlderThan(TimeSpan.FromMinutes(5));
+        Assert.Equal(["new", "w"], _t.Sessions.Select(s => s.Id).OrderBy(x => x));
+        Assert.True(_t.Sessions.Single(s => s.Id == "new").Done);
+    }
+
+    [Fact]
+    public void Old_done_of_a_still_working_chat_is_dismissed_but_chat_stays()
+    {
+        _t.Apply(Ev("a", HookKind.PostToolUse, tool: "Read") with { AgentId = "bg" });
+        _t.Apply(Ev("a", HookKind.Stop));
+        _now = _now.AddMinutes(6);
+        _t.DismissDoneOlderThan(TimeSpan.FromMinutes(5));
+        var s = _t.Sessions.Single();
+        Assert.False(s.Done);
+        Assert.True(s.Working);
+    }
+
     [Theory]
     [InlineData(@"C:\Users\me\Desktop\", "Desktop")]
     [InlineData("/home/x/proj", "proj")]
