@@ -22,12 +22,12 @@ public sealed record Texts(
     public static readonly Texts Turkish = new(
         "Soru soruyor", "Onay", "Onay bekliyor", "(+{0} soru)", "Bitti", "Bitti · arka planda sürüyor",
         "+{0} sohbet daha", "Soru var", "{0} soru", "Çalışıyor", "Konumu sıfırla", "Çıkış", "Ayarlar…",
-        "SeeClaudeCode hazır", "Claude Code çalışınca burada olacağım.", "{0} sürümüne güncellendi");
+        "Selam!", "SeeClaudeCode hazır. Claude Code çalışınca burada olacağım.", "{0} sürümüne güncellendi");
 
     public static readonly Texts English = new(
         "Asking a question", "Approve", "Waiting for approval", "(+{0} more)", "Done", "Done · still running in background",
         "+{0} more chats", "Question", "{0} questions", "Working", "Reset position", "Quit", "Settings…",
-        "SeeClaudeCode is running", "I'll show up here while Claude Code works.", "Updated to {0}");
+        "Hi!", "SeeClaudeCode is ready. I'll show up here while Claude Code works.", "Updated to {0}");
 
     /// <summary>Language in use; the app sets it from the Windows UI language at startup.</summary>
     public static Texts Current { get; set; } = Turkish;

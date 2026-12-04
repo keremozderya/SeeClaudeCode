@@ -27,8 +27,11 @@ public partial class App : Application
         // The mascot is a few rectangles; software rendering avoids loading a GPU device (~60-100 MB).
         System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
 
-        var afterUpdate = e.Args is ["--after-update"];
-        if (e.Args.Length > 0 && !afterUpdate)
+        // Start reasons the app itself passes; anything else is a command (--install-hooks ...).
+        string[] startFlags = ["--after-update", StartupShortcut.StartupArgument, Installation.InstalledArgument];
+        var afterUpdate = e.Args.Contains("--after-update");
+        var greet = e.Args.Length > 0 && e.Args.All(startFlags.Contains);
+        if (e.Args.Length > 0 && !greet)
         {
             Shutdown(RunCli(e.Args));
             return;
@@ -78,9 +81,14 @@ public partial class App : Application
         }
 
         _tray = new TrayIcon(OpenSettings, _window.ResetPosition, () => Shutdown());
-        // Starting is otherwise invisible until Claude Code does something.
-        _window.Greet(Texts.Current.ReadyTitle,
-                      afterUpdate ? string.Format(Texts.Current.UpdatedTo, Installation.VersionText) : Texts.Current.ReadyDetail);
+        // At logon, after an update or an install, say hello: starting is otherwise invisible until
+        // Claude Code does something.
+        if (greet)
+            _window.Greet(Texts.Current.ReadyTitle,
+                          afterUpdate ? string.Format(Texts.Current.UpdatedTo, Installation.VersionText) : Texts.Current.ReadyDetail);
+
+        // Shortcuts made by older versions start without --startup: refresh them.
+        if (Installation.IsInstalledCopy && StartupShortcut.Exists) StartupShortcut.Set(true, Installation.ExePath);
         if (Installation.IsInstalledCopy)
             // Restarting loses only "working" state, which the next hook event brings back; questions
             // and unseen "Done" would be lost, so wait while there are any.

@@ -8,6 +8,8 @@ public static class StartupShortcut
     private static string PathOfLink =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "SeeClaudeCode.lnk");
 
+    public const string StartupArgument = "--startup";
+
     public static bool Exists => File.Exists(PathOfLink);
 
     /// <param name="exePath">Program the shortcut starts; defaults to the running exe.</param>
@@ -24,6 +26,7 @@ public static class StartupShortcut
             dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")!)!;
             var link = shell.CreateShortcut(PathOfLink);
             link.TargetPath = exe;
+            link.Arguments = StartupArgument; // so a logon start can say hello
             link.WorkingDirectory = Path.GetDirectoryName(exe);
             link.Description = "SeeClaudeCode";
             link.Save();

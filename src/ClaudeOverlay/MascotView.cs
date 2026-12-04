@@ -10,6 +10,8 @@ public enum MascotPose
     Lap,
     /// <summary>Laptop put down beside it, facing you: asking or finished.</summary>
     Side,
+    /// <summary>Hello animation: pops up from below, waves and blinks (see <see cref="MascotView.PlayWave"/>).</summary>
+    Wave,
 }
 
 /// <summary>
@@ -82,14 +84,31 @@ public sealed class MascotView : FrameworkElement
     private MascotPose _pose = MascotPose.Side;
     private bool _typing;
     private bool _handUp;
+    private Action? _waveDone;
+
+    private static readonly TimeSpan TypingFrame = TimeSpan.FromMilliseconds(180), WaveFrame = TimeSpan.FromMilliseconds(110);
+    // Wave timeline, one entry per frame: how far below its place the mascot is, and where the right arm is.
+    private static readonly int[] WaveRise = [20, 13, 7, 3, 0, -2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    private static readonly int[] WaveArm = [8, 8, 8, 8, 8, 4, 1, 4, 1, 4, 1, 4, 1, 4, 8, 8, 8];
+    private const int WaveBlinkFrame = 11;
 
     public MascotView()
     {
         RenderOptions.SetEdgeMode(this, EdgeMode.Aliased);
         SnapsToDevicePixels = true;
+        ClipToBounds = true; // the hello animation rises from below the edge
         _timer.Tick += (_, _) =>
         {
             _frame++;
+            if (_pose == MascotPose.Wave && _frame >= WaveRise.Length)
+            {
+                _timer.Stop();
+                _frame = WaveRise.Length - 1;
+                var done = _waveDone;
+                _waveDone = null;
+                done?.Invoke();
+                return;
+            }
             InvalidateVisual();
         };
         Resize();
@@ -101,12 +120,24 @@ public sealed class MascotView : FrameworkElement
     {
         if (_pose == pose && _typing == typing && _handUp == handUp) return;
         (_pose, _typing, _handUp) = (pose, typing, handUp);
+        _waveDone = null;
+        _timer.Interval = TypingFrame;
         if (typing) _timer.Start();
         else
         {
             _timer.Stop();
             _frame = 0;
         }
+        Resize();
+        InvalidateVisual();
+    }
+
+    /// <summary>Plays the ~2 s hello animation once, then calls <paramref name="done"/>.</summary>
+    public void PlayWave(Action? done)
+    {
+        (_pose, _typing, _handUp, _frame, _waveDone) = (MascotPose.Wave, false, false, 0, done);
+        _timer.Interval = WaveFrame;
+        _timer.Start();
         Resize();
         InvalidateVisual();
     }
@@ -127,7 +158,7 @@ public sealed class MascotView : FrameworkElement
     private void Resize()
     {
         // +1 row for the ground shadow.
-        (int w, int h) = _pose == MascotPose.Lap ? (36, 21) : (22 + 36, 21);
+        (int w, int h) = _pose == MascotPose.Side ? (22 + 36, 21) : (36, 21);
         Width = w * Unit;
         Height = h * Unit;
     }
@@ -147,7 +178,14 @@ public sealed class MascotView : FrameworkElement
 
     protected override void OnRender(DrawingContext dc)
     {
-        if (_pose == MascotPose.Lap)
+        if (_pose == MascotPose.Wave)
+        {
+            var f = Math.Min(_frame, WaveRise.Length - 1);
+            var dy = WaveRise[f];
+            if (dy <= 0) Fill(dc, Shadow, 5, 20, 26, 1);
+            DrawMascot(dc, 0, dy, leftArmY: 8, rightArmY: WaveArm[f], blink: f == WaveBlinkFrame);
+        }
+        else if (_pose == MascotPose.Lap)
         {
             // Sitting with the laptop on its lap, screen facing it: we see the lid from behind and the
             // screen light on its face. Arms tap at the keyboard behind the lid.
@@ -166,7 +204,7 @@ public sealed class MascotView : FrameworkElement
         }
     }
 
-    private static void DrawMascot(DrawingContext dc, int ox, int oy, int leftArmY, int rightArmY)
+    private static void DrawMascot(DrawingContext dc, int ox, int oy, int leftArmY, int rightArmY, bool blink = false)
     {
         // Torso: blocks x3..14, rows 0..7 -> fine x6..29, y0..15.
         Fill(dc, O, ox + 6, oy, 24, 16);
@@ -178,6 +216,11 @@ public sealed class MascotView : FrameworkElement
         // Eyes with a glint.
         foreach (var ex in new[] { 10, 24 })
         {
+            if (blink)
+            {
+                Fill(dc, Eye, ox + ex, oy + 6, 2, 1);
+                continue;
+            }
             Fill(dc, Eye, ox + ex, oy + 4, 2, 4);
             Fill(dc, Glint, ox + ex, oy + 4, 1, 1);
         }

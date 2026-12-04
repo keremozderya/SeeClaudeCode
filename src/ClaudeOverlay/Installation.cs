@@ -12,6 +12,9 @@ namespace ClaudeOverlay;
 /// </summary>
 public static class Installation
 {
+    /// <summary>Passed to the installed copy started right after installing, so it says hello.</summary>
+    public const string InstalledArgument = "--installed";
+
     public static string InstallDir { get; } =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude", "SeeClaudeCode");
 
@@ -40,7 +43,7 @@ public static class Installation
         File.Copy(RunningExe, ExePath, overwrite: true);
         HooksInstaller.InstallFile(ClaudeSettingsPath);
         StartupShortcut.Set(true, ExePath);
-        Process.Start(new ProcessStartInfo(ExePath) { UseShellExecute = true, WorkingDirectory = InstallDir });
+        Process.Start(new ProcessStartInfo(ExePath, InstalledArgument) { UseShellExecute = true, WorkingDirectory = InstallDir });
     }
 
     /// <summary>Removes the hooks and the logon shortcut, and deletes the program folder once this process has exited.</summary>

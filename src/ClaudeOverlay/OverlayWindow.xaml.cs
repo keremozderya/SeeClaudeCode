@@ -25,7 +25,6 @@ public partial class OverlayWindow : Window
     private AnchorPoint? _anchor;
     private Preferences _prefs = new();
     private DispatcherTimer? _greeting;
-    private static readonly TimeSpan GreetingFor = TimeSpan.FromSeconds(6);
 
     public OverlayWindow(SessionTracker tracker)
     {
@@ -75,16 +74,22 @@ public partial class OverlayWindow : Window
     }
 
     /// <summary>
-    /// Shows the mascot with a short message for a few seconds, so starting (e.g. at logon) is visible
-    /// even when no chat is active. Real activity replaces it at once.
+    /// Plays the ~2 s hello animation with a short message, so starting (e.g. at logon) is visible even
+    /// when no chat is active. Activity meanwhile is shown as soon as it ends.
     /// </summary>
     public void Greet(string title, string detail)
     {
         _greeting?.Stop();
-        _greeting = new DispatcherTimer { Interval = GreetingFor };
+        _greeting = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) }; // safety net
         _greeting.Tick += (_, _) => EndGreeting();
         _greeting.Start();
-        View.ShowMessage(title, detail);
+        View.ShowMessage(title, detail, done: () =>
+        {
+            if (_greeting is null) return;
+            _greeting.Stop();
+            _greeting.Interval = TimeSpan.FromMilliseconds(600); // brief hold after the wave
+            _greeting.Start();
+        });
         UpdateVisibility();
         _keepOnTop.Start();
     }
@@ -99,12 +104,7 @@ public partial class OverlayWindow : Window
     private void Refresh()
     {
         var top = _tracker.Top;
-        if (_greeting is not null)
-        {
-            if (top is null) return;  // keep greeting
-            _greeting.Stop();         // real activity wins
-            _greeting = null;
-        }
+        if (_greeting is not null) return; // the ~2 s hello plays out; EndGreeting shows the real state
         if (top is null)
         {
             _keepOnTop.Stop();
