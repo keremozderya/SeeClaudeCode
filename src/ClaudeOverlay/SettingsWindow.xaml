@@ -68,7 +68,7 @@
         </Style>
     </Window.Resources>
 
-    <Border Background="#F21F1E1D" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="14" Padding="18,14">
+    <Border Background="#1F1E1D" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="14" Padding="18,14">
         <StackPanel>
             <DockPanel x:Name="TitleBar" Margin="0,0,0,14" Background="Transparent">
                 <Button x:Name="CloseButton" DockPanel.Dock="Right" Style="{StaticResource Link}" Content="✕" FontSize="14" />
@@ -83,7 +83,10 @@
             <Border BorderBrush="#1AFFFFFF" BorderThickness="0,1,0,0" Margin="0,14,0,0" Padding="0,10,0,0">
                 <DockPanel>
                     <TextBlock x:Name="Note" DockPanel.Dock="Right" Foreground="#888780" FontSize="12" />
-                    <Button x:Name="ResetButton" Style="{StaticResource Link}" FontSize="12" HorizontalAlignment="Left" />
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="ResetButton" Style="{StaticResource Link}" FontSize="12" Margin="0,0,14,0" />
+                        <Button x:Name="UninstallButton" Style="{StaticResource Link}" FontSize="12" />
+                    </StackPanel>
                 </DockPanel>
             </Border>
         </StackPanel>

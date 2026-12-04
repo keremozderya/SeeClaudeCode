@@ -16,13 +16,22 @@ public partial class SettingsWindow : Window
     private Preferences _prefs;
 
     public SettingsWindow(Preferences prefs, Action<Preferences> onChange, Func<bool> startsWithWindows,
-                          Action<bool> setStartsWithWindows, Action resetPosition)
+                          Action<bool> setStartsWithWindows, Action resetPosition, Action? uninstall = null)
     {
         InitializeComponent();
         (_prefs, _onChange, _startsWithWindows, _setStartsWithWindows) = (prefs, onChange, startsWithWindows, setStartsWithWindows);
         TitleBar.MouseLeftButtonDown += (_, _) => DragMove();
         CloseButton.Click += (_, _) => Close();
         ResetButton.Click += (_, _) => resetPosition();
+        UninstallButton.Visibility = uninstall is null ? Visibility.Collapsed : Visibility.Visible;
+        UninstallButton.Click += (_, _) =>
+        {
+            var answer = MessageBox.Show(this,
+                L("SeeClaudeCode kaldırılsın mı? Claude Code hook'ları silinir (settings.json önce yedeklenir), açılış kısayolu ve program klasörü kaldırılır.",
+                  "Uninstall SeeClaudeCode? Its Claude Code hooks are removed (settings.json is backed up first), along with the startup shortcut and the program folder."),
+                "SeeClaudeCode", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (answer == MessageBoxResult.Yes) uninstall?.Invoke();
+        };
         Build();
     }
 
@@ -31,7 +40,8 @@ public partial class SettingsWindow : Window
     {
         Heading.Text = L("SeeClaudeCode ayarları", "SeeClaudeCode settings");
         ResetButton.Content = L("Konumu sıfırla", "Reset position");
-        Note.Text = L("Değişiklikler hemen uygulanır", "Changes apply right away");
+        UninstallButton.Content = L("Kaldır", "Uninstall");
+        Note.Text = $"{Installation.VersionText} · " + L("Değişiklikler hemen uygulanır", "Changes apply right away");
         Rows.Children.Clear();
         Rows.RowDefinitions.Clear();
 
@@ -64,6 +74,8 @@ public partial class SettingsWindow : Window
                 Change(_prefs with { Language = v });
                 Dispatcher.BeginInvoke(Build); // relabel in the new language
             }));
+        AddRow(L("Otomatik güncelle", "Automatic updates"),
+            Switch(_prefs.AutoUpdate, v => Change(_prefs with { AutoUpdate = v })));
         AddRow(L("Windows ile başlasın", "Start with Windows"),
             Switch(_startsWithWindows(), v => _setStartsWithWindows(v)));
     }

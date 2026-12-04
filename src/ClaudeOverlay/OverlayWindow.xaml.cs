@@ -116,9 +116,17 @@ public partial class OverlayWindow : Window
                                              new Box(wa.Left, wa.Top, wa.Width, wa.Height), screen, EdgeGap);
     }
 
-    /// <summary>Press and move to drag (the new spot is remembered); press and release in place to dismiss finished chats.</summary>
+    /// <summary>
+    /// Press and move to drag (the new spot is remembered); press and release in place to dismiss
+    /// finished chats; double-click to put it back in the default corner.
+    /// </summary>
     private void OnPressed(object sender, MouseButtonEventArgs e)
     {
+        if (e.ClickCount >= 2)
+        {
+            ResetPosition();
+            return;
+        }
         var (startLeft, startTop) = (Left, Top);
         _dragging = true;
         try

@@ -15,6 +15,7 @@ public partial class App : Application
     private TrayIcon? _tray;
     private OverlayWindow? _window;
     private SettingsWindow? _settings;
+    private UpdateService? _updates;
     private Preferences _prefs = new();
 
     private static readonly string PrefsFile = Path.Combine(AppContext.BaseDirectory, "preferences.json");
@@ -26,17 +27,28 @@ public partial class App : Application
         // The mascot is a few rectangles; software rendering avoids loading a GPU device (~60-100 MB).
         System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
 
-        if (e.Args.Length > 0)
+        var afterUpdate = e.Args is ["--after-update"];
+        if (e.Args.Length > 0 && !afterUpdate)
         {
             Shutdown(RunCli(e.Args));
             return;
         }
+        ExeSwap.Cleanup(Installation.RunningExe);
 
         _prefs = Preferences.Load(PrefsFile);
         Texts.Current = _prefs.TextsFor(WindowsLanguage);
 
-        _mutex = new Mutex(initiallyOwned: true, MutexName, out var createdNew);
-        if (!createdNew)
+        // The downloaded exe installs itself first; the installed copy is what runs.
+        if (!Installation.IsInstalledCopy && !Installation.IsDevBuild)
+        {
+            var install = new InstallWindow();
+            install.Closed += (_, _) => Shutdown(0);
+            install.Show();
+            return;
+        }
+
+        // After an update the old process may still be exiting: wait for it to let go.
+        if (!TryTakeMutex(afterUpdate ? TimeSpan.FromSeconds(15) : TimeSpan.Zero))
         {
             Shutdown(0);
             return;
@@ -66,6 +78,10 @@ public partial class App : Application
         }
 
         _tray = new TrayIcon(OpenSettings, _window.ResetPosition, () => Shutdown());
+        if (afterUpdate)
+            _tray.ShowBalloon("SeeClaudeCode", L($"{Installation.VersionText} sürümüne güncellendi.", $"Updated to {Installation.VersionText}."));
+        if (Installation.IsInstalledCopy)
+            _updates = new UpdateService(() => _prefs, () => tracker.Top is null, () => Shutdown());
 
         var prune = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
         prune.Tick += (_, _) =>
@@ -83,11 +99,43 @@ public partial class App : Application
             _settings.Activate();
             return;
         }
-        _settings = new SettingsWindow(_prefs, ApplyPreferences, () => StartupShortcut.Exists, StartupShortcut.Set,
-                                       () => _window?.ResetPosition());
+        _settings = new SettingsWindow(_prefs, ApplyPreferences, () => StartupShortcut.Exists, v => StartupShortcut.Set(v),
+                                       () => _window?.ResetPosition(),
+                                       Installation.IsInstalledCopy ? Uninstall : null);
         _settings.Show();
         _settings.Activate();
     }
+
+    private void Uninstall()
+    {
+        try
+        {
+            Installation.Uninstall();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or System.ComponentModel.Win32Exception)
+        {
+            LogError(ex);
+            MessageBox.Show(ex.Message, "SeeClaudeCode", MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
+        }
+        Shutdown();
+    }
+
+    private bool TryTakeMutex(TimeSpan wait)
+    {
+        var until = DateTime.UtcNow + wait;
+        while (true)
+        {
+            _mutex = new Mutex(initiallyOwned: true, MutexName, out var createdNew);
+            if (createdNew) return true;
+            _mutex.Dispose();
+            _mutex = null;
+            if (DateTime.UtcNow >= until) return false;
+            Thread.Sleep(500);
+        }
+    }
+
+    private static string L(string turkish, string english) => Texts.Current == Texts.Turkish ? turkish : english;
 
     private void ApplyPreferences(Preferences prefs)
     {
@@ -101,6 +149,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _updates?.Dispose();
         _server?.Dispose();
         _tray?.Dispose();
         _mutex?.Dispose();
@@ -119,9 +168,7 @@ public partial class App : Application
     /// <summary>--install-hooks / --uninstall-hooks [settingsPath]. Returns the process exit code.</summary>
     private static int RunCli(string[] args)
     {
-        var path = args.Length > 1
-            ? args[1]
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude", "settings.json");
+        var path = args.Length > 1 ? args[1] : Installation.ClaudeSettingsPath;
         try
         {
             switch (args[0])

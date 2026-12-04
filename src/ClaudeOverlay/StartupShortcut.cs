@@ -10,7 +10,8 @@ public static class StartupShortcut
 
     public static bool Exists => File.Exists(PathOfLink);
 
-    public static void Set(bool enabled)
+    /// <param name="exePath">Program the shortcut starts; defaults to the running exe.</param>
+    public static void Set(bool enabled, string? exePath = null)
     {
         try
         {
@@ -19,7 +20,7 @@ public static class StartupShortcut
                 File.Delete(PathOfLink);
                 return;
             }
-            var exe = Environment.ProcessPath!;
+            var exe = exePath ?? Environment.ProcessPath!;
             dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")!)!;
             var link = shell.CreateShortcut(PathOfLink);
             link.TargetPath = exe;

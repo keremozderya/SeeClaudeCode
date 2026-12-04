@@ -29,6 +29,8 @@ public sealed class TrayIcon : IDisposable
         };
     }
 
+    public void ShowBalloon(string title, string text) => _icon.ShowBalloonTip(5000, title, text, Forms.ToolTipIcon.Info);
+
     /// <summary>Relabels the menu in the current language.</summary>
     public void UpdateTexts()
     {

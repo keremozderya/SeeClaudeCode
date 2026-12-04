@@ -1,0 +1,70 @@
+<Window x:Class="ClaudeOverlay.InstallWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ClaudeOverlay"
+        Title="SeeClaudeCode"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" SizeToContent="WidthAndHeight" Topmost="True"
+        WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="13">
+    <Window.Resources>
+        <Style x:Key="Primary" TargetType="Button">
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg" Background="#D97757" CornerRadius="8" Padding="16,7">
+                            <ContentPresenter HorizontalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#E58A6B" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bg" Property="Opacity" Value="0.5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Secondary" TargetType="Button">
+            <Setter Property="Foreground" Value="#E8E6E3" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg" Background="#333230" CornerRadius="8" Padding="16,7">
+                            <ContentPresenter HorizontalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#45433F" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border Background="#1F1E1D" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="14" Padding="22,18" Width="440">
+        <StackPanel>
+            <DockPanel Margin="0,0,0,12">
+                <Border Background="#D91F1E1D" CornerRadius="10" Padding="6" DockPanel.Dock="Left" Margin="0,0,14,0">
+                    <local:MascotView x:Name="Mascot" />
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="Heading" Foreground="White" FontSize="16" FontWeight="SemiBold" />
+                    <TextBlock x:Name="VersionLabel" Foreground="#888780" FontSize="12" Margin="0,2,0,0" />
+                </StackPanel>
+            </DockPanel>
+            <TextBlock x:Name="Body" Foreground="#E8E6E3" TextWrapping="Wrap" LineHeight="20" />
+            <TextBlock x:Name="Error" Foreground="#F09595" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+                <Button x:Name="CancelButton" Style="{StaticResource Secondary}" Margin="0,0,8,0" />
+                <Button x:Name="InstallButton" Style="{StaticResource Primary}" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>
