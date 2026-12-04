@@ -81,7 +81,9 @@ public partial class App : Application
         if (afterUpdate)
             _tray.ShowBalloon("SeeClaudeCode", L($"{Installation.VersionText} sürümüne güncellendi.", $"Updated to {Installation.VersionText}."));
         if (Installation.IsInstalledCopy)
-            _updates = new UpdateService(() => _prefs, () => tracker.Top is null, () => Shutdown());
+            // Restarting loses only "working" state, which the next hook event brings back; questions
+            // and unseen "Done" would be lost, so wait while there are any.
+            _updates = new UpdateService(() => _prefs, () => tracker.Top is null or SessionStatus.Working, () => Shutdown());
 
         var prune = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
         prune.Tick += (_, _) =>

@@ -8,8 +8,8 @@ namespace ClaudeOverlay;
 
 /// <summary>
 /// Checks GitHub for a newer release (30 s after start, then every 6 hours), downloads the exe next to
-/// the installed one, checks its SHA-256 against the digest GitHub publishes, and swaps it in once no
-/// chat is active, restarting into the new version.
+/// the installed one, checks its SHA-256 against the digest GitHub publishes, and swaps it in once nothing
+/// is waiting for the user (no question, no unseen "Done"), restarting into the new version.
 /// </summary>
 public sealed class UpdateService : IDisposable
 {
@@ -26,7 +26,7 @@ public sealed class UpdateService : IDisposable
     private string? _downloaded;
     private bool _busy;
 
-    /// <param name="isIdle">True when no chat is working or waiting, so restarting loses nothing.</param>
+    /// <param name="isIdle">True when restarting would lose nothing the user still needs to see.</param>
     /// <param name="restart">Shuts this instance down after the new exe has been started.</param>
     public UpdateService(Func<Preferences> prefs, Func<bool> isIdle, Action restart)
     {

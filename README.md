@@ -21,7 +21,7 @@ Several chats, background agents and notifications are shown at once (up to 5 li
 
 Windows SmartScreen may warn because the exe is not code-signed: choose *More info* → *Run anyway*.
 
-Installed copies **update themselves**: about 30 seconds after start and then every 6 hours SeeClaudeCode checks this repository's latest release, downloads the new exe, checks its SHA-256 against the digest GitHub publishes, and switches over when no chat is active. Turn it off in Settings → Automatic updates.
+Installed copies **update themselves**: about 30 seconds after start and then every 6 hours SeeClaudeCode checks this repository's latest release, downloads the new exe, checks its SHA-256 against the digest GitHub publishes, and switches over when no question or unseen "Done" is showing. Turn it off in Settings → Automatic updates.
 
 Requires Windows 10 or 11 and Claude Code.
 
