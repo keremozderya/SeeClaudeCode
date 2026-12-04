@@ -10,7 +10,7 @@ namespace PreviewRenderer;
 
 /// <summary>
 /// Renders the README images from the real <see cref="OverlayView"/> fed with made-up chats:
-///   docs/images/demo.gif   - a looping story: working, two questions, done while another chat works
+///   docs/images/demo.gif   - a looping story: hello, working, two questions, done while another chat works
 ///   docs/images/states.png - working / asking / done side by side
 ///   docs/images/settings.png - the settings window
 /// Usage: dotnet run --project tools/PreviewRenderer -- [output dir]
@@ -71,6 +71,16 @@ public static class Program
         canvas = new Size(Math.Ceiling(canvas.Width + 2 * Margin), Math.Ceiling(canvas.Height + 2 * Margin));
 
         var frames = new List<(BitmapSource Image, int Delay)>();
+
+        // The hello animation played at logon, after an update or an install.
+        view.ShowHello(Texts.Current.Hello);
+        view.MascotView.StopAnimation();
+        for (var f = 0; f < MascotView.WaveFrameCount; f++)
+        {
+            view.MascotView.Frame = f;
+            var last = f == MascotView.WaveFrameCount - 1;
+            frames.Add((Render(view, canvas, caption: null), last ? 70 : MascotView.WaveFrameMs / 10));
+        }
         var tick = 0;
         foreach (var (name, _, count) in scenes)
         {

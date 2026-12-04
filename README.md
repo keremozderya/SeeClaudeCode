@@ -1,9 +1,10 @@
 # SeeClaudeCode
 
-<p align="center"><img src="docs/images/demo.gif" alt="The mascot types while Claude works, puts the laptop down and asks when Claude needs an answer, and shows a check when a chat is done" width="302"></p>
+<p align="center"><img src="docs/images/demo.gif" alt="The mascot pops up and says hi, types while Claude works, puts the laptop down and asks when Claude needs an answer, and shows a check when a chat is done" width="302"></p>
 
 A small always-on-top Windows overlay that shows what [Claude Code](https://claude.com/claude-code) is doing. A pixel-art Claude Code mascot sits in the corner of your screen:
 
+- **Hello:** when Windows starts (and after an update or install) the mascot pops up, waves and says "Hi!" for about 2 seconds.
 - **Working:** the mascot types on the laptop in its lap.
 - **Question or approval:** it puts the laptop down, raises a hand and shows a thought bubble with the chat's name and the question or the command it wants to run.
 - **Finished:** a green ✓ and "Done" for that chat. Other chats keep working, and the mascot keeps typing.
@@ -89,7 +90,7 @@ Development: `dotnet test` runs the unit tests (`tests/ClaudeOverlay.Core.Tests`
 
 ## Türkçe
 
-Claude Code'un ne yaptığını ekranın köşesinde, her şeyin üstünde gösteren küçük bir Windows uygulaması. Claude Code maskotu çalışırken kucağındaki laptopta yazar. Soru ya da onay olunca laptopu yanına bırakır, elini kaldırır ve düşünme balonunda hangi sohbette ne sorulduğunu gösterir. İş bitince yeşil ✓ ve "Bitti" çıkar; diğer sohbetler çalışmaya devam eder. Aynı anda birden fazla bildirim gösterebilir. Windows dili Türkçeyse yazılar Türkçe çıkar.
+Claude Code'un ne yaptığını ekranın köşesinde, her şeyin üstünde gösteren küçük bir Windows uygulaması. Bilgisayar açılınca maskot sağ alttan çıkıp el sallar ve "Selam!" der. Claude Code maskotu çalışırken kucağındaki laptopta yazar. Soru ya da onay olunca laptopu yanına bırakır, elini kaldırır ve düşünme balonunda hangi sohbette ne sorulduğunu gösterir. İş bitince yeşil ✓ ve "Bitti" çıkar; diğer sohbetler çalışmaya devam eder. Aynı anda birden fazla bildirim gösterebilir. Windows dili Türkçeyse yazılar Türkçe çıkar.
 
 > **Resmi ürün değildir.** SeeClaudeCode bağımsız bir hayran projesidir; Anthropic tarafından yapılmamış, onaylanmamış ve desteklenmemektedir. "Claude", "Claude Code" ve Claude Code maskotu Anthropic'e aittir.
 

@@ -86,11 +86,15 @@ public sealed class MascotView : FrameworkElement
     private bool _handUp;
     private Action? _waveDone;
 
-    private static readonly TimeSpan TypingFrame = TimeSpan.FromMilliseconds(180), WaveFrame = TimeSpan.FromMilliseconds(110);
+    private static readonly TimeSpan TypingFrame = TimeSpan.FromMilliseconds(180), WaveFrame = TimeSpan.FromMilliseconds(WaveFrameMs);
     // Wave timeline, one entry per frame: how far below its place the mascot is, and where the right arm is.
     private static readonly int[] WaveRise = [20, 13, 7, 3, 0, -2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
     private static readonly int[] WaveArm = [8, 8, 8, 8, 8, 4, 1, 4, 1, 4, 1, 4, 1, 4, 8, 8, 8];
     private const int WaveBlinkFrame = 11;
+
+    /// <summary>Frames in the hello animation, each <see cref="WaveFrameMs"/> long.</summary>
+    public static int WaveFrameCount => WaveRise.Length;
+    public const int WaveFrameMs = 110;
 
     public MascotView()
     {
