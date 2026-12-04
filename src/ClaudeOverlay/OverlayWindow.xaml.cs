@@ -24,6 +24,8 @@ public partial class OverlayWindow : Window
     private bool _dragging;
     private AnchorPoint? _anchor;
     private Preferences _prefs = new();
+    private DispatcherTimer? _greeting;
+    private static readonly TimeSpan GreetingFor = TimeSpan.FromSeconds(6);
 
     public OverlayWindow(SessionTracker tracker)
     {
@@ -61,7 +63,8 @@ public partial class OverlayWindow : Window
     private void UpdateVisibility()
     {
         var fullscreen = SHQueryUserNotificationState(out var state) == 0 && VisibilityPolicy.IsFullscreenState(state);
-        if (!VisibilityPolicy.ShouldShow(_tracker.Top, fullscreen, _prefs))
+        var top = _greeting is not null ? SessionStatus.Done : _tracker.Top; // a greeting counts as a notification
+        if (!VisibilityPolicy.ShouldShow(top, fullscreen, _prefs))
         {
             if (IsVisible) Hide();
             return;
@@ -71,9 +74,37 @@ public partial class OverlayWindow : Window
         BringToTop();
     }
 
+    /// <summary>
+    /// Shows the mascot with a short message for a few seconds, so starting (e.g. at logon) is visible
+    /// even when no chat is active. Real activity replaces it at once.
+    /// </summary>
+    public void Greet(string title, string detail)
+    {
+        _greeting?.Stop();
+        _greeting = new DispatcherTimer { Interval = GreetingFor };
+        _greeting.Tick += (_, _) => EndGreeting();
+        _greeting.Start();
+        View.ShowMessage(title, detail);
+        UpdateVisibility();
+        _keepOnTop.Start();
+    }
+
+    private void EndGreeting()
+    {
+        _greeting?.Stop();
+        _greeting = null;
+        Refresh();
+    }
+
     private void Refresh()
     {
         var top = _tracker.Top;
+        if (_greeting is not null)
+        {
+            if (top is null) return;  // keep greeting
+            _greeting.Stop();         // real activity wins
+            _greeting = null;
+        }
         if (top is null)
         {
             _keepOnTop.Stop();

@@ -14,6 +14,17 @@ public class TextsTests : IDisposable
         Assert.Equal(done, Texts.For(lang).Done);
 
     [Fact]
+    public void Startup_greeting_and_update_note_in_both_languages()
+    {
+        Assert.Equal("SeeClaudeCode hazır", Texts.Turkish.ReadyTitle);
+        Assert.Equal("SeeClaudeCode is running", Texts.English.ReadyTitle);
+        Assert.Equal("v1.2.3 sürümüne güncellendi", string.Format(Texts.Turkish.UpdatedTo, "v1.2.3"));
+        Assert.Equal("Updated to v1.2.3", string.Format(Texts.English.UpdatedTo, "v1.2.3"));
+        Assert.False(string.IsNullOrWhiteSpace(Texts.Turkish.ReadyDetail));
+        Assert.False(string.IsNullOrWhiteSpace(Texts.English.ReadyDetail));
+    }
+
+    [Fact]
     public void Tracker_and_bubble_use_current_language()
     {
         Texts.Current = Texts.English;

@@ -78,8 +78,9 @@ public partial class App : Application
         }
 
         _tray = new TrayIcon(OpenSettings, _window.ResetPosition, () => Shutdown());
-        if (afterUpdate)
-            _tray.ShowBalloon("SeeClaudeCode", L($"{Installation.VersionText} sürümüne güncellendi.", $"Updated to {Installation.VersionText}."));
+        // Starting is otherwise invisible until Claude Code does something.
+        _window.Greet(Texts.Current.ReadyTitle,
+                      afterUpdate ? string.Format(Texts.Current.UpdatedTo, Installation.VersionText) : Texts.Current.ReadyDetail);
         if (Installation.IsInstalledCopy)
             // Restarting loses only "working" state, which the next hook event brings back; questions
             // and unseen "Done" would be lost, so wait while there are any.
@@ -137,7 +138,6 @@ public partial class App : Application
         }
     }
 
-    private static string L(string turkish, string english) => Texts.Current == Texts.Turkish ? turkish : english;
 
     private void ApplyPreferences(Preferences prefs)
     {

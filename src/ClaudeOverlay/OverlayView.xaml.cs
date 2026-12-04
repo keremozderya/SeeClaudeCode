@@ -77,6 +77,40 @@ public partial class OverlayView : UserControl
     }
 
     /// <summary>One block per question and per finished chat (title + question / approval).</summary>
+    /// <summary>A one-off message (startup, update) from the mascot, laptop beside it, hand up.</summary>
+    public void ShowMessage(string title, string detail)
+    {
+        Mascot.Show(MascotPose.Side, typing: false, handUp: true);
+        SetPulse(false);
+        Badge.Visibility = Visibility.Collapsed;
+        BubbleItems.Children.Clear();
+        BubbleItems.Children.Add(Block(title, LightGreenBrush, detail, first: true));
+        Bubble.Visibility = Visibility.Visible;
+    }
+
+    private static StackPanel Block(string title, Brush titleBrush, string detail, bool first)
+    {
+        var block = new StackPanel { Margin = new Thickness(0, first ? 0 : 8, 0, 0) };
+        block.Children.Add(new TextBlock
+        {
+            Text = title,
+            Foreground = titleBrush,
+            FontWeight = FontWeights.SemiBold,
+            FontSize = 13,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        });
+        block.Children.Add(new TextBlock
+        {
+            Text = detail,
+            Foreground = BubbleTextBrush,
+            FontSize = 12.5,
+            TextWrapping = TextWrapping.Wrap,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            MaxHeight = 36, // two lines
+        });
+        return block;
+    }
+
     private void ShowBubble(IReadOnlyList<SessionInfo> sessions)
     {
         var content = BubbleContent.Build(sessions);
@@ -84,25 +118,8 @@ public partial class OverlayView : UserControl
         for (var i = 0; i < content.Items.Count; i++)
         {
             var item = content.Items[i];
-            var block = new StackPanel { Margin = new Thickness(0, i == 0 ? 0 : 8, 0, 0) };
-            block.Children.Add(new TextBlock
-            {
-                Text = (item.Asking ? "? " : "✓ ") + item.Title,
-                Foreground = item.Asking ? AmberBrush : LightGreenBrush,
-                FontWeight = FontWeights.SemiBold,
-                FontSize = 13,
-                TextTrimming = TextTrimming.CharacterEllipsis,
-            });
-            block.Children.Add(new TextBlock
-            {
-                Text = item.Detail,
-                Foreground = BubbleTextBrush,
-                FontSize = 12.5,
-                TextWrapping = TextWrapping.Wrap,
-                TextTrimming = TextTrimming.CharacterEllipsis,
-                MaxHeight = 36, // two lines
-            });
-            BubbleItems.Children.Add(block);
+            BubbleItems.Children.Add(Block((item.Asking ? "? " : "✓ ") + item.Title,
+                                           item.Asking ? AmberBrush : LightGreenBrush, item.Detail, first: i == 0));
         }
         if (content.More > 0)
         {
