@@ -95,6 +95,21 @@ public class SessionTrackerTests
     }
 
     [Fact]
+    public void Acknowledge_one_chat_leaves_the_others()
+    {
+        _t.Apply(Ev("a", HookKind.Stop));
+        _t.Apply(Ev("b", HookKind.Stop));
+        _t.Apply(Ev("c", HookKind.PostToolUse, tool: "Read") with { AgentId = "bg" });
+        _t.Apply(Ev("c", HookKind.Stop));
+        _t.AcknowledgeDone("a");
+        _t.AcknowledgeDone("c");
+        _t.AcknowledgeDone("nope");
+        Assert.Equal(["b", "c"], _t.Sessions.Select(s => s.Id).OrderBy(x => x));
+        Assert.True(_t.Sessions.Single(s => s.Id == "b").Done);
+        Assert.False(_t.Sessions.Single(s => s.Id == "c").Done); // still working, so it stays
+    }
+
+    [Fact]
     public void Acknowledge_removes_only_done()
     {
         _t.Apply(Ev("w", HookKind.UserPromptSubmit));
@@ -402,4 +417,19 @@ public class SessionTrackerTests
     [InlineData("/home/x/proj", "proj")]
     [InlineData("", "Claude")]
     public void FolderName_cases(string cwd, string expected) => Assert.Equal(expected, SessionTracker.FolderName(cwd));
+
+    [Fact]
+    public void Remembers_latest_non_null_pid_and_transcript_path()
+    {
+        var t = new SessionTracker(() => DateTime.UtcNow);
+        t.Apply(Ev("a", HookKind.UserPromptSubmit) with { Pid = 11, TranscriptPath = "T1" });
+        t.Apply(Ev("a", HookKind.PreToolUse, tool: "Bash") with { Pid = null });
+        var s = Assert.Single(t.Sessions);
+        Assert.Equal(11, s.Pid);
+        Assert.Equal("T1", s.TranscriptPath);
+        t.Apply(Ev("a", HookKind.PostToolUse, tool: "Bash") with { Pid = 22, TranscriptPath = "T2" });
+        s = Assert.Single(t.Sessions);
+        Assert.Equal(22, s.Pid);
+        Assert.Equal("T2", s.TranscriptPath);
+    }
 }

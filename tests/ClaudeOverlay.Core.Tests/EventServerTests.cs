@@ -27,7 +27,7 @@ public class EventServerTests
     {
         var port = FreePort();
         var bodies = new BlockingCollection<string>();
-        using var server = new EventServer(port, bodies.Add);
+        using var server = new EventServer(port, (b, _) => bodies.Add(b));
         server.Start();
 
         var res = await Http.PostAsync($"http://localhost:{port}/event", new StringContent("""{"session_id":"x"}""", Encoding.UTF8, "application/json"));
@@ -42,7 +42,7 @@ public class EventServerTests
     {
         var port = FreePort();
         var calls = 0;
-        using var server = new EventServer(port, _ => Interlocked.Increment(ref calls));
+        using var server = new EventServer(port, (_, _) => Interlocked.Increment(ref calls));
         server.Start();
 
         var res = await Http.GetAsync($"http://localhost:{port}/event");
@@ -57,7 +57,7 @@ public class EventServerTests
     {
         var port = FreePort();
         var calls = 0;
-        using var server = new EventServer(port, _ =>
+        using var server = new EventServer(port, (_, _) =>
         {
             if (Interlocked.Increment(ref calls) == 1) throw new InvalidOperationException("boom");
         });
@@ -75,7 +75,7 @@ public class EventServerTests
     {
         var port = FreePort();
         var bodies = new BlockingCollection<string>();
-        using var server = new EventServer(port, bodies.Add);
+        using var server = new EventServer(port, (b, _) => bodies.Add(b));
         server.Start();
 
         await Http.PostAsync($"http://localhost:{port}/event", new StringContent(new string('x', 2 * 1024 * 1024)));
@@ -91,7 +91,7 @@ public class EventServerTests
     {
         var port = FreePort();
         var calls = 0;
-        using var server = new EventServer(port, _ => Interlocked.Increment(ref calls));
+        using var server = new EventServer(port, (_, _) => Interlocked.Increment(ref calls));
         server.Start();
 
         var req = new HttpRequestMessage(HttpMethod.Post, $"http://localhost:{port}/event")
@@ -109,9 +109,28 @@ public class EventServerTests
     public void Second_server_on_same_port_throws()
     {
         var port = FreePort();
-        using var first = new EventServer(port, _ => { });
+        using var first = new EventServer(port, (_, _) => { });
         first.Start();
-        using var second = new EventServer(port, _ => { });
+        using var second = new EventServer(port, (_, _) => { });
         Assert.Throws<HttpListenerException>(second.Start);
+    }
+
+    [Fact]
+    public async Task Pid_query_is_passed_when_valid_else_null()
+    {
+        var port = FreePort();
+        var pids = new BlockingCollection<int?>();
+        using var server = new EventServer(port, (_, pid) => pids.Add(pid));
+        server.Start();
+
+        await Http.PostAsync($"http://localhost:{port}/event?pid=1234", new StringContent("a"));
+        await Http.PostAsync($"http://localhost:{port}/event?pid=abc", new StringContent("b"));
+        await Http.PostAsync($"http://localhost:{port}/event?pid=-5", new StringContent("c"));
+        await Http.PostAsync($"http://localhost:{port}/event", new StringContent("d"));
+
+        Assert.True(pids.TryTake(out var p1, 5000)); Assert.Equal(1234, p1);
+        Assert.True(pids.TryTake(out var p2, 5000)); Assert.Null(p2);
+        Assert.True(pids.TryTake(out var p3, 5000)); Assert.Null(p3);
+        Assert.True(pids.TryTake(out var p4, 5000)); Assert.Null(p4);
     }
 }

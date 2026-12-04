@@ -60,4 +60,11 @@ public class BubbleContentTests
         var b = BubbleContent.Build([S("q", 0, questions: "satır1\nsatır2\r\n  satır3")]);
         Assert.Equal("satır1 satır2 satır3", b.Items[0].Detail);
     }
+
+    [Fact]
+    public void Items_carry_the_session_id()
+    {
+        var b = BubbleContent.Build([S("q", 1, questions: "?"), S("d", 0, done: true)]);
+        Assert.Equal(["q", "d"], b.Items.Select(i => i.SessionId));
+    }
 }

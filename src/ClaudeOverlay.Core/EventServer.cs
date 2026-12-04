@@ -7,7 +7,7 @@ namespace ClaudeOverlay.Core;
 /// Local HTTP endpoint the Claude Code hooks POST to. Every response has an empty body,
 /// because a UserPromptSubmit hook's stdout is added to Claude's context.
 /// </summary>
-public sealed class EventServer(int port, Action<string> onBody) : IDisposable
+public sealed class EventServer(int port, Action<string, int?> onBody) : IDisposable
 {
     private const int MaxBodyBytes = 1024 * 1024;
 
@@ -44,7 +44,7 @@ public sealed class EventServer(int port, Action<string> onBody) : IDisposable
         }
     }
 
-    // onBody runs before the response is sent: a hook's curl only returns after its event
+    // onBody (body, Claude pid from ?pid=) runs before the response is sent: a hook's curl only returns after its event
     // was handed over, so events from one session reach onBody in the order Claude fired them.
     private void Handle(HttpListenerContext ctx)
     {
@@ -57,7 +57,7 @@ public sealed class EventServer(int port, Action<string> onBody) : IDisposable
                 && req.Headers["Origin"] is null;
             if (isEvent && ReadBody(req.InputStream) is { } body)
             {
-                try { onBody(body); } catch (Exception) { /* a bad event must never stop the server */ }
+                try { onBody(body, ParsePid(req.Url)); } catch (Exception) { /* a bad event must never stop the server */ }
             }
             ctx.Response.StatusCode = isEvent ? 204 : 404;
             ctx.Response.ContentLength64 = 0;
@@ -67,6 +67,16 @@ public sealed class EventServer(int port, Action<string> onBody) : IDisposable
         {
             try { ctx.Response.Abort(); } catch (Exception) { }
         }
+    }
+
+    private static int? ParsePid(Uri? url)
+    {
+        foreach (var part in (url?.Query ?? "").TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var eq = part.IndexOf('=');
+            if (eq > 0 && part[..eq] == "pid") return int.TryParse(part[(eq + 1)..], out var pid) && pid > 0 ? pid : null;
+        }
+        return null;
     }
 
     /// <summary>Returns null when the body exceeds <see cref="MaxBodyBytes"/>; the rest is drained.</summary>

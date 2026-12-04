@@ -1,6 +1,6 @@
 namespace ClaudeOverlay.Core;
 
-public sealed record BubbleItem(bool Asking, string Title, string Detail);
+public sealed record BubbleItem(string SessionId, bool Asking, string Title, string Detail);
 
 /// <summary>What the thought bubble shows: every waiting question, then every finished chat.</summary>
 public sealed record BubbleContent(IReadOnlyList<BubbleItem> Items, int More)
@@ -12,9 +12,9 @@ public sealed record BubbleContent(IReadOnlyList<BubbleItem> Items, int More)
     {
         var ordered = sessions.OrderByDescending(s => s.LastUpdateUtc).ToList();
         var all = ordered
-            .SelectMany(s => s.Questions.Select(q => new BubbleItem(true, s.Title, Clean(q))))
+            .SelectMany(s => s.Questions.Select(q => new BubbleItem(s.Id, true, s.Title, Clean(q))))
             .Concat(ordered.Where(s => s.Done)
-                .Select(s => new BubbleItem(false, s.Title, s.Working ? Texts.Current.DoneStillRunning : Texts.Current.Done)))
+                .Select(s => new BubbleItem(s.Id, false, s.Title, s.Working ? Texts.Current.DoneStillRunning : Texts.Current.Done)))
             .ToList();
         return new BubbleContent(all.Take(MaxItems).ToList(), Math.Max(0, all.Count - MaxItems));
     }

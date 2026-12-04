@@ -45,7 +45,9 @@ The script builds the app into `%USERPROFILE%\.claude\SeeClaudeCode`, adds hooks
 ## Use
 
 - **Move it:** drag the mascot or the bubble. The spot is remembered.
-- **Dismiss "Done":** click the mascot or the bubble.
+- **Open a chat:** click its line in the bubble. Claude desktop app chats open in the app; terminal chats bring their terminal window to the front. Its "Done" goes away.
+- **Dismiss all "Done":** click the mascot.
+- **Anywhere on screen:** the bubble opens above or below, left or right, wherever it fits, so the mascot never moves.
 - **Back to the corner:** double-click the mascot.
 - **Settings / Reset position / Quit:** right-click the mascot icon in the notification area.
 
@@ -99,6 +101,7 @@ Claude Code'un ne yaptığını ekranın köşesinde, her şeyin üstünde göst
 - Kurulum: [son sürümden](https://github.com/keremozderya/SeeClaudeCode/releases/latest) **SeeClaudeCode.exe**'yi indir, çalıştır, **Kur**'a tıkla. .NET kurmak gerekmez. SmartScreen uyarırsa *Ek bilgi* → *Yine de çalıştır*.
 - Güncelleme: kurulu sürüm kendini otomatik günceller (Ayarlar → Otomatik güncelle).
 - Kaldırma: Ayarlar → **Kaldır**.
-- Taşıma: maskotu ya da balonu sürükle; yeri hatırlanır. Maskota çift tıklamak ya da tepsi menüsündeki "Konumu sıfırla" sağ alta geri koyar.
+- Sohbeti açma: balondaki satırına tıkla; Claude uygulamasındaki sohbet açılır, terminaldeki sohbetin penceresi öne gelir.
+- Taşıma: maskotu ya da balonu sürükle; yeri hatırlanır. Balon ekrana sığan yöne açılır, maskot yerinden oynamaz. Maskota çift tıklamak ya da tepsi menüsündeki "Konumu sıfırla" sağ alta geri koyar.
 - Ayarlar: saatin yanındaki maskot simgesine sağ tık, "Ayarlar…". Tam ekranda görünme, çalışırken görünme, "Bitti"nin ne zaman kaybolacağı, sesler, boyut, dil ve Windows ile başlama buradan değişir.
 - Kapatma: saatin yanındaki maskot simgesine sağ tık, "Çıkış". Bilgisayar açılınca kendiliğinden başlar.

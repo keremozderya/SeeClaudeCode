@@ -76,7 +76,6 @@ public partial class OverlayView : UserControl
         }
     }
 
-    /// <summary>One block per question and per finished chat (title + question / approval).</summary>
     /// <summary>A one-off hello (logon, update, install): the mascot pops up and waves; <paramref name="done"/> runs after.</summary>
     public void ShowHello(string text, Action? done = null)
     {
@@ -91,12 +90,77 @@ public partial class OverlayView : UserControl
             FontWeight = FontWeights.SemiBold,
             FontSize = 14,
         });
-        Bubble.Visibility = Visibility.Visible;
+        SetBubbleVisible(true);
     }
 
-    private static StackPanel Block(string title, Brush titleBrush, string detail, bool first)
+    /// <summary>Which side the bubble is on; see <see cref="SetBubbleSide"/>.</summary>
+    public BubbleSide Side { get; private set; } = BubbleSide.AboveLeft;
+
+    /// <summary>
+    /// Puts the bubble above or below the mascot, growing left or right, without moving the mascot
+    /// relative to its plate: the window then places the plate where the user left it.
+    /// </summary>
+    public void SetBubbleSide(BubbleSide side)
     {
-        var block = new StackPanel { Margin = new Thickness(0, first ? 0 : 8, 0, 0) };
+        if (side == Side) return;
+        Side = side;
+        var above = side is BubbleSide.AboveLeft or BubbleSide.AboveRight;
+        var growsLeft = side is BubbleSide.AboveLeft or BubbleSide.BelowLeft;
+
+        Reorder(Root, above ? [Bubble, PlateColumn] : [PlateColumn, Bubble]);
+        Reorder(PlateColumn, above ? [Dots, PlateGrid] : [PlateGrid, Dots]);
+        Reorder(Dots, above ? [BigDot, SmallDot] : [SmallDot, BigDot]);
+        BigDot.Margin = above ? new Thickness(0, 5, 78, 0) : new Thickness(0, 3, 78, 5);
+        SmallDot.Margin = above ? new Thickness(0, 3, 70, 0) : new Thickness(0, 4, 70, 0);
+
+        var align = growsLeft ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+        Root.HorizontalAlignment = align;
+        Bubble.HorizontalAlignment = align;
+        PlateColumn.HorizontalAlignment = align;
+    }
+
+    private static void Reorder(Panel panel, UIElement[] order)
+    {
+        panel.Children.Clear();
+        foreach (var child in order) panel.Children.Add(child);
+    }
+
+    /// <summary>The mascot plate, in this view's coordinates.</summary>
+    public Rect PlateRect =>
+        new(Plate.TranslatePoint(new Point(0, 0), this), new Size(Plate.ActualWidth, Plate.ActualHeight));
+
+    /// <summary>Room the bubble and its dots need next to the plate (zero when hidden).</summary>
+    public Size BubbleSize
+    {
+        get
+        {
+            if (Bubble.Visibility != Visibility.Visible) return new Size(0, 0);
+            Bubble.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            Dots.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            return new Size(Bubble.DesiredSize.Width, Bubble.DesiredSize.Height + Dots.DesiredSize.Height);
+        }
+    }
+
+    /// <summary>The chat whose bubble entry is under <paramref name="point"/> (view coordinates), if any.</summary>
+    public string? SessionAt(Point point)
+    {
+        if (Bubble.Visibility != Visibility.Visible) return null;
+        var hit = InputHitTest(point) as DependencyObject;
+        for (var d = hit; d is not null && d != BubbleItems; d = VisualTreeHelper.GetParent(d))
+            if (d is FrameworkElement { Tag: string id }) return id;
+        return null;
+    }
+
+    private void SetBubbleVisible(bool visible)
+    {
+        Bubble.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        Dots.Visibility = Bubble.Visibility;
+    }
+
+    private static StackPanel Block(string sessionId, string title, Brush titleBrush, string detail, bool first)
+    {
+        // Transparent background so the whole block (not just its text) is clickable.
+        var block = new StackPanel { Margin = new Thickness(0, first ? 0 : 8, 0, 0), Tag = sessionId, Background = Brushes.Transparent };
         block.Children.Add(new TextBlock
         {
             Text = title,
@@ -124,7 +188,7 @@ public partial class OverlayView : UserControl
         for (var i = 0; i < content.Items.Count; i++)
         {
             var item = content.Items[i];
-            BubbleItems.Children.Add(Block((item.Asking ? "? " : "✓ ") + item.Title,
+            BubbleItems.Children.Add(Block(item.SessionId, (item.Asking ? "? " : "✓ ") + item.Title,
                                            item.Asking ? AmberBrush : LightGreenBrush, item.Detail, first: i == 0));
         }
         if (content.More > 0)
@@ -138,7 +202,7 @@ public partial class OverlayView : UserControl
                 Margin = new Thickness(0, 8, 0, 0),
             });
         }
-        Bubble.Visibility = content.Items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        SetBubbleVisible(content.Items.Count > 0);
     }
 
     private void SetPulse(bool on)

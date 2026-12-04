@@ -16,6 +16,9 @@ public sealed record HookEvent(string SessionId, string Cwd, HookKind Kind, stri
     /// <summary>For AskUserQuestion: the question texts, in order.</summary>
     public IReadOnlyList<string>? Questions { get; init; }
 
+    /// <summary>Claude Code process id (from the hook URL query); set by the caller, not parsed from JSON.</summary>
+    public int? Pid { get; init; }
+
     /// <summary>Set on events from a subagent; the main agent has none.</summary>
     public string? AgentId { get; init; }
 

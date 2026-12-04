@@ -14,7 +14,7 @@ namespace ClaudeOverlay;
 /// <summary>Always-on-top, draggable corner window hosting the <see cref="OverlayView"/>.</summary>
 public partial class OverlayWindow : Window
 {
-    private const double EdgeGap = 4; // plus the view's 12 px shadow margin = 16 from the screen edge
+    private const double EdgeGap = 20; // between the mascot plate and the screen corner by default
     private const double ClickSlop = 4; // px a press may move and still count as a click
 
     private static readonly string PositionFile = Path.Combine(AppContext.BaseDirectory, "position.json");
@@ -22,6 +22,7 @@ public partial class OverlayWindow : Window
     private readonly SessionTracker _tracker;
     private readonly DispatcherTimer _keepOnTop = new() { Interval = TimeSpan.FromSeconds(2) };
     private bool _dragging;
+    private bool _placing;
     private AnchorPoint? _anchor;
     private Preferences _prefs = new();
     private DispatcherTimer? _greeting;
@@ -137,19 +138,40 @@ public partial class OverlayWindow : Window
     }
 
     /// <summary>Bottom-right corner on the saved anchor (or the screen corner), kept on screen.</summary>
+    /// <summary>
+    /// Keeps the mascot plate where the user left it (its bottom-right on the anchor, or the screen
+    /// corner) and turns the bubble towards the side where it fits, so the mascot never jumps.
+    /// </summary>
     private void Place()
     {
-        if (_dragging) return;
-        var wa = SystemParameters.WorkArea;
-        var screen = new Box(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
-                             SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
-        (Left, Top) = OverlayPlacement.Place(_anchor, ActualWidth, ActualHeight,
-                                             new Box(wa.Left, wa.Top, wa.Width, wa.Height), screen, EdgeGap);
+        if (_dragging || _placing) return;
+        _placing = true;
+        try
+        {
+            var wa = SystemParameters.WorkArea;
+            var screen = new Box(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
+                                 SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
+            var plate = View.PlateRect;
+            var bubble = View.BubbleSize;
+            var (plateLeft, plateTop, side) = OverlayPlacement.PlacePlate(_anchor, plate.Width, plate.Height,
+                bubble.Width, bubble.Height, new Box(wa.Left, wa.Top, wa.Width, wa.Height), screen, EdgeGap);
+            if (side != View.Side)
+            {
+                View.SetBubbleSide(side);
+                UpdateLayout(); // the plate moves inside the window
+                plate = View.PlateRect;
+            }
+            (Left, Top) = (plateLeft - plate.X, plateTop - plate.Y);
+        }
+        finally
+        {
+            _placing = false;
+        }
     }
 
     /// <summary>
-    /// Press and move to drag (the new spot is remembered); press and release in place to dismiss
-    /// finished chats; double-click to put it back in the default corner.
+    /// Press and move to drag (the new spot is remembered). Click a bubble entry to open that chat (its
+    /// "Done" goes away); click the mascot to dismiss all "Done"; double-click to go back to the corner.
     /// </summary>
     private void OnPressed(object sender, MouseButtonEventArgs e)
     {
@@ -159,6 +181,7 @@ public partial class OverlayWindow : Window
             return;
         }
         var (startLeft, startTop) = (Left, Top);
+        var clickedChat = View.SessionAt(e.GetPosition(View));
         _dragging = true;
         try
         {
@@ -176,10 +199,19 @@ public partial class OverlayWindow : Window
         if (Math.Abs(Left - startLeft) < ClickSlop && Math.Abs(Top - startTop) < ClickSlop)
         {
             (Left, Top) = (startLeft, startTop);
-            _tracker.AcknowledgeDone();
+            if (clickedChat is not null && _tracker.Sessions.FirstOrDefault(s => s.Id == clickedChat) is { } chat)
+            {
+                ChatOpener.Open(chat);
+                _tracker.AcknowledgeDone(chat.Id);
+            }
+            else
+            {
+                _tracker.AcknowledgeDone();
+            }
             return;
         }
-        _anchor = new AnchorPoint(Left + ActualWidth, Top + ActualHeight);
+        var plate = View.PlateRect;
+        _anchor = new AnchorPoint(Left + plate.Right, Top + plate.Bottom);
         SaveAnchor();
         Place(); // keep it fully on screen
     }

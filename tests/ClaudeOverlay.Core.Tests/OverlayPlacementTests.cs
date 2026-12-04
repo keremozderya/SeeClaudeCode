@@ -73,4 +73,61 @@ public class OverlayPlacementTests
         }
         finally { dir.Delete(true); }
     }
+
+    private static (double PlateLeft, double PlateTop, BubbleSide Side) Plate(AnchorPoint? a, double bw = 300, double bh = 200) =>
+        OverlayPlacement.PlacePlate(a, 100, 80, bw, bh, WorkArea, Screen, 16);
+
+    [Fact]
+    public void Plate_default_corner_is_AboveLeft()
+    {
+        Assert.Equal((1920 - 16 - 100.0, 1032 - 16 - 80.0, BubbleSide.AboveLeft), Plate(null));
+    }
+
+    [Fact]
+    public void Plate_near_left_edge_goes_AboveRight()
+    {
+        Assert.Equal(BubbleSide.AboveRight, Plate(new AnchorPoint(150, 600)).Side);
+    }
+
+    [Fact]
+    public void Plate_near_top_goes_BelowLeft()
+    {
+        Assert.Equal(BubbleSide.BelowLeft, Plate(new AnchorPoint(900, 150)).Side);
+    }
+
+    [Fact]
+    public void Plate_in_top_left_corner_goes_BelowRight()
+    {
+        Assert.Equal(BubbleSide.BelowRight, Plate(new AnchorPoint(150, 120)).Side);
+    }
+
+    [Fact]
+    public void Plate_does_not_move_when_bubble_size_changes()
+    {
+        var a = new AnchorPoint(150, 120);
+        var none = Plate(a, 0, 0);
+        var big = Plate(a, 400, 400);
+        Assert.Equal(BubbleSide.AboveLeft, none.Side);
+        Assert.Equal((none.PlateLeft, none.PlateTop), (big.PlateLeft, big.PlateTop));
+        Assert.Equal((50.0, 40.0), (big.PlateLeft, big.PlateTop));
+    }
+
+    [Fact]
+    public void Plate_off_screen_anchor_uses_default()
+    {
+        Assert.Equal(Plate(null), Plate(new AnchorPoint(-500, 5000)));
+    }
+
+    [Fact]
+    public void Plate_is_clamped_inside_screen()
+    {
+        var r = Plate(new AnchorPoint(30, 20));
+        Assert.Equal((0.0, 0.0), (r.PlateLeft, r.PlateTop));
+    }
+
+    [Fact]
+    public void Plate_falls_back_to_Left_and_Above_when_nothing_fits()
+    {
+        Assert.Equal(BubbleSide.AboveLeft, Plate(new AnchorPoint(500, 500), 5000, 5000).Side);
+    }
 }

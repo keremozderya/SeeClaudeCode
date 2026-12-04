@@ -66,9 +66,10 @@ public partial class App : Application
         var tracker = new SessionTracker(() => DateTime.UtcNow, TranscriptTitle.Read);
         _window = new OverlayWindow(tracker) { Preferences = _prefs };
 
-        _server = new EventServer(OverlayConfig.Port, body => Dispatcher.BeginInvoke(() =>
+        // pid: the Claude Code process that ran the hook, used to bring a terminal chat to the front.
+        _server = new EventServer(OverlayConfig.Port, (body, pid) => Dispatcher.BeginInvoke(() =>
         {
-            if (HookEvent.Parse(body) is { } ev) tracker.Apply(ev);
+            if (HookEvent.Parse(body) is { } ev) tracker.Apply(ev with { Pid = pid });
         }));
         try
         {
@@ -87,6 +88,9 @@ public partial class App : Application
 
         // Shortcuts made by older versions start without --startup: refresh them.
         if (Installation.IsInstalledCopy && StartupShortcut.Exists) StartupShortcut.Set(true, Installation.ExePath);
+
+        // Hooks written by an older version (e.g. without ?pid=) are rewritten to the current command.
+        if (Installation.IsInstalledCopy) RefreshHooks();
         if (Installation.IsInstalledCopy)
             // Restarting loses only "working" state, which the next hook event brings back; questions
             // and unseen "Done" would be lost, so wait while there are any.
@@ -113,6 +117,20 @@ public partial class App : Application
                                        Installation.IsInstalledCopy ? Uninstall : null);
         _settings.Show();
         _settings.Activate();
+    }
+
+    private static void RefreshHooks()
+    {
+        try
+        {
+            if (File.Exists(Installation.ClaudeSettingsPath)
+                && HooksInstaller.NeedsUpdate(File.ReadAllText(Installation.ClaudeSettingsPath)))
+                HooksInstaller.InstallFile(Installation.ClaudeSettingsPath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException)
+        {
+            LogError(ex);
+        }
     }
 
     private void Uninstall()

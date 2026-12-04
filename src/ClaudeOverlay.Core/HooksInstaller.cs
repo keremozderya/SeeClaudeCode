@@ -9,7 +9,7 @@ namespace ClaudeOverlay.Core;
 public static class HooksInstaller
 {
     public const string Command =
-        "curl -s -o /dev/null --max-time 1 -X POST -H 'Content-Type: application/json' --data-binary @- http://localhost:47823/event >/dev/null 2>&1 || true";
+        "curl -s -o /dev/null --max-time 1 -X POST -H 'Content-Type: application/json' --data-binary @- http://localhost:47823/event?pid=$PPID >/dev/null 2>&1 || true";
 
     public static readonly string[] Events =
         ["UserPromptSubmit", "PreToolUse", "PostToolUse", "PermissionRequest", "Notification", "Stop", "SubagentStop", "SessionEnd"];
@@ -63,6 +63,20 @@ public static class HooksInstaller
         var root = ParseRoot(settingsJson);
         RemoveOurs(root);
         return root.ToJsonString(WriteOptions);
+    }
+
+    /// <summary>True when some overlay hooks are installed but outdated or incomplete. False when none are installed or the JSON is invalid.</summary>
+    public static bool NeedsUpdate(string settingsJson)
+    {
+        JsonObject root;
+        try { root = ParseRoot(settingsJson); }
+        catch (FormatException) { return false; }
+        if (root["hooks"] is not JsonObject hooks) return false;
+        var ours = Events.ToDictionary(ev => ev, ev => (hooks[ev] as JsonArray)?
+            .SelectMany(g => g?["hooks"] as JsonArray ?? [])
+            .Where(IsOurs).ToList() ?? []);
+        if (ours.Values.All(l => l.Count == 0)) return false;
+        return ours.Values.Any(l => l.Count == 0 || l.Any(h => h?["command"]?.GetValue<string>() != Command));
     }
 
     public static void InstallFile(string path) => Rewrite(path, Install);

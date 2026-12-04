@@ -7,40 +7,51 @@
         <ResourceDictionary Source="Glass.xaml" />
     </UserControl.Resources>
 
-    <!-- The margin leaves room for the glass shadow inside the transparent window. -->
-    <StackPanel HorizontalAlignment="Right" Margin="12">
-        <!-- Thought bubble: a glass card plus two shrinking glass dots that lead down to the mascot's head. -->
-        <StackPanel x:Name="Bubble" Visibility="Collapsed" HorizontalAlignment="Right" Cursor="Hand">
-            <Grid MaxWidth="300" HorizontalAlignment="Right" Effect="{StaticResource GlassShadow}">
-                <Border Background="{StaticResource GlassFill}" BorderBrush="{StaticResource GlassEdge}"
-                        BorderThickness="1" CornerRadius="18" />
-                <Border Background="{StaticResource GlassSheen}" CornerRadius="18" Margin="1" IsHitTestVisible="False" />
-                <StackPanel x:Name="BubbleItems" Margin="15,11" />
-            </Grid>
-            <Ellipse Width="14" Height="14" Fill="{StaticResource GlassFill}" Stroke="{StaticResource GlassEdge}"
-                     StrokeThickness="1" HorizontalAlignment="Right" Margin="0,5,86,0" Effect="{StaticResource GlassShadow}" />
-            <Ellipse Width="8" Height="8" Fill="{StaticResource GlassFill}" Stroke="{StaticResource GlassEdge}"
-                     StrokeThickness="1" HorizontalAlignment="Right" Margin="0,3,78,0" />
-        </StackPanel>
-        <Grid Margin="0,10,8,0" HorizontalAlignment="Right">
-            <Grid x:Name="Plate" Cursor="Hand" Effect="{StaticResource GlassShadow}">
-                <Border Background="{StaticResource GlassFill}" BorderBrush="{StaticResource GlassEdge}"
-                        BorderThickness="1" CornerRadius="16" />
-                <Border Background="{StaticResource GlassSheen}" CornerRadius="16" Margin="1" IsHitTestVisible="False" />
-                <local:MascotView x:Name="Mascot" Margin="11" />
-                <!-- Amber ring that pulses while a question is waiting. -->
-                <Border CornerRadius="16" BorderThickness="2" IsHitTestVisible="False">
-                    <Border.BorderBrush>
-                        <SolidColorBrush x:Name="PlateBorder" Color="#F2A93B" Opacity="0" />
-                    </Border.BorderBrush>
+    <!--
+      The margin leaves room for the glass shadow inside the transparent window.
+      Children are reordered and aligned by SetBubbleSide: the bubble goes above or below the mascot and
+      grows left or right, whichever fits on screen, so the mascot never moves when it appears.
+    -->
+    <StackPanel x:Name="Root" HorizontalAlignment="Right" Margin="12">
+        <!-- Thought bubble: a glass card. -->
+        <Grid x:Name="Bubble" Visibility="Collapsed" MaxWidth="300" HorizontalAlignment="Right"
+              Cursor="Hand" Effect="{StaticResource GlassShadow}">
+            <Border Background="{StaticResource GlassFill}" BorderBrush="{StaticResource GlassEdge}"
+                    BorderThickness="1" CornerRadius="18" />
+            <Border Background="{StaticResource GlassSheen}" CornerRadius="18" Margin="1" IsHitTestVisible="False" />
+            <StackPanel x:Name="BubbleItems" Margin="15,11" />
+        </Grid>
+
+        <!-- Mascot column: the plate plus the two glass dots that lead from the bubble to its head. -->
+        <StackPanel x:Name="PlateColumn" HorizontalAlignment="Right">
+            <StackPanel x:Name="Dots" Visibility="Collapsed" HorizontalAlignment="Right" IsHitTestVisible="False">
+                <Ellipse x:Name="BigDot" Width="14" Height="14" Fill="{StaticResource GlassFill}"
+                         Stroke="{StaticResource GlassEdge}" StrokeThickness="1" HorizontalAlignment="Right"
+                         Margin="0,5,78,0" Effect="{StaticResource GlassShadow}" />
+                <Ellipse x:Name="SmallDot" Width="8" Height="8" Fill="{StaticResource GlassFill}"
+                         Stroke="{StaticResource GlassEdge}" StrokeThickness="1" HorizontalAlignment="Right"
+                         Margin="0,3,70,0" />
+            </StackPanel>
+            <Grid x:Name="PlateGrid" Margin="0,10,8,0" HorizontalAlignment="Right">
+                <Grid x:Name="Plate" Cursor="Hand" Effect="{StaticResource GlassShadow}">
+                    <Border Background="{StaticResource GlassFill}" BorderBrush="{StaticResource GlassEdge}"
+                            BorderThickness="1" CornerRadius="16" />
+                    <Border Background="{StaticResource GlassSheen}" CornerRadius="16" Margin="1" IsHitTestVisible="False" />
+                    <local:MascotView x:Name="Mascot" Margin="11" />
+                    <!-- Amber ring that pulses while a question is waiting. -->
+                    <Border CornerRadius="16" BorderThickness="2" IsHitTestVisible="False">
+                        <Border.BorderBrush>
+                            <SolidColorBrush x:Name="PlateBorder" Color="#F2A93B" Opacity="0" />
+                        </Border.BorderBrush>
+                    </Border>
+                </Grid>
+                <Border x:Name="Badge" Visibility="Collapsed" Width="22" Height="22" CornerRadius="11"
+                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-8,-8,0"
+                        BorderBrush="#E6FFFFFF" BorderThickness="1.5" IsHitTestVisible="False">
+                    <TextBlock x:Name="BadgeText" Foreground="White" FontWeight="Bold" FontSize="12"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
             </Grid>
-            <Border x:Name="Badge" Visibility="Collapsed" Width="22" Height="22" CornerRadius="11"
-                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-8,-8,0"
-                    BorderBrush="#E6FFFFFF" BorderThickness="1.5" IsHitTestVisible="False">
-                <TextBlock x:Name="BadgeText" Foreground="White" FontWeight="Bold" FontSize="12"
-                           HorizontalAlignment="Center" VerticalAlignment="Center" />
-            </Border>
-        </Grid>
+        </StackPanel>
     </StackPanel>
 </UserControl>

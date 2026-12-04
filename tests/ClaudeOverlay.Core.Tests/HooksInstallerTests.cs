@@ -87,7 +87,7 @@ public class HooksInstallerTests
     {
         Assert.Contains(">/dev/null 2>&1 || true", HooksInstaller.Command);
         Assert.Contains("--max-time 1", HooksInstaller.Command);
-        Assert.Contains("http://localhost:47823/event", HooksInstaller.Command);
+        Assert.Contains("http://localhost:47823/event?pid=$PPID", HooksInstaller.Command);
     }
 
     [Fact]
@@ -135,5 +135,38 @@ public class HooksInstallerTests
             Assert.Equal("{ broken", File.ReadAllText(path));
         }
         finally { dir.Delete(true); }
+    }
+
+    private const string OldCommand =
+        "curl -s -o /dev/null --max-time 1 -X POST -H 'Content-Type: application/json' --data-binary @- http://localhost:47823/event >/dev/null 2>&1 || true";
+
+    [Fact]
+    public void NeedsUpdate_true_for_old_command()
+    {
+        var current = HooksInstaller.Install("{}");
+        Assert.True(HooksInstaller.NeedsUpdate(current.Replace(HooksInstaller.Command, OldCommand)));
+    }
+
+    [Fact]
+    public void NeedsUpdate_false_for_current_install()
+    {
+        Assert.False(HooksInstaller.NeedsUpdate(HooksInstaller.Install(Existing)));
+    }
+
+    [Fact]
+    public void NeedsUpdate_false_when_not_installed_or_invalid()
+    {
+        Assert.False(HooksInstaller.NeedsUpdate(""));
+        Assert.False(HooksInstaller.NeedsUpdate("{}"));
+        Assert.False(HooksInstaller.NeedsUpdate(Existing));
+        Assert.False(HooksInstaller.NeedsUpdate("{ nope"));
+    }
+
+    [Fact]
+    public void NeedsUpdate_true_when_one_event_missing()
+    {
+        var root = JsonNode.Parse(HooksInstaller.Install("{}"))!.AsObject();
+        root["hooks"]!.AsObject().Remove("Stop");
+        Assert.True(HooksInstaller.NeedsUpdate(root.ToJsonString()));
     }
 }

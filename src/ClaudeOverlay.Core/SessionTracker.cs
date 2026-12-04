@@ -10,6 +10,12 @@ public enum AlertKind { Asking, Done }
 /// </summary>
 public sealed record SessionInfo(string Id, string Folder, DateTime LastUpdateUtc)
 {
+    /// <summary>Claude Code process id, when known.</summary>
+    public int? Pid { get; init; }
+
+    /// <summary>Path of the transcript (.jsonl), when known.</summary>
+    public string? TranscriptPath { get; init; }
+
     /// <summary>Chat title from the transcript; the folder name when unknown.</summary>
     public string Title { get; init; } = Folder;
 
@@ -46,6 +52,8 @@ public sealed class SessionTracker(Func<DateTime> utcNow, Func<string?, string?>
         public string Id { get; } = id;
         public string Folder = "Claude";
         public string? Title;
+        public int? Pid;
+        public string? TranscriptPath;
         public bool MainWorking;
         public readonly HashSet<string> ActiveAgents = new();
         public bool Done;
@@ -59,6 +67,8 @@ public sealed class SessionTracker(Func<DateTime> utcNow, Func<string?, string?>
         public SessionInfo ToInfo() => new(Id, Folder, LastUpdateUtc)
         {
             Title = Title ?? Folder,
+            Pid = Pid,
+            TranscriptPath = TranscriptPath,
             Working = Working,
             Done = Done,
             Questions = Asking.Values.OrderByDescending(a => a.Seq).Select(a => a.Text).ToList(),
@@ -120,6 +130,8 @@ public sealed class SessionTracker(Func<DateTime> utcNow, Func<string?, string?>
         state ??= _sessions[e.SessionId] = new State(e.SessionId);
         state.Folder = FolderName(e.Cwd);
         state.LastUpdateUtc = utcNow();
+        state.Pid = e.Pid ?? state.Pid;
+        state.TranscriptPath = e.TranscriptPath ?? state.TranscriptPath;
         if (isNew || e.Kind is HookKind.UserPromptSubmit or HookKind.Stop)
             state.Title = titleLookup?.Invoke(e.TranscriptPath) ?? state.Title;
 
@@ -178,6 +190,15 @@ public sealed class SessionTracker(Func<DateTime> utcNow, Func<string?, string?>
             any = true;
         }
         if (!any) return;
+        RemoveEmpty();
+        Changed?.Invoke();
+    }
+
+    /// <summary>Dismisses one chat's "Bitti" (e.g. after its notification was clicked to open it).</summary>
+    public void AcknowledgeDone(string sessionId)
+    {
+        if (!_sessions.TryGetValue(sessionId, out var s) || !s.Done) return;
+        s.Done = false;
         RemoveEmpty();
         Changed?.Invoke();
     }
