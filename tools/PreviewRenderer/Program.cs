@@ -12,6 +12,7 @@ namespace PreviewRenderer;
 /// Renders the README images from the real <see cref="OverlayView"/> fed with made-up chats:
 ///   docs/images/demo.gif   - a looping story: working, two questions, done while another chat works
 ///   docs/images/states.png - working / asking / done side by side
+///   docs/images/settings.png - the settings window
 /// Usage: dotnet run --project tools/PreviewRenderer -- [output dir]
 /// </summary>
 public static class Program
@@ -109,6 +110,18 @@ public static class Program
         SavePng(pngPath, SideBySide(panels));
         Console.WriteLine($"{pngPath}: {new FileInfo(pngPath).Length / 1024} KB");
 
+        foreach (var (lang, texts) in new[] { ("", Texts.English), ("-tr", Texts.Turkish) })
+        {
+            Texts.Current = texts;
+            var settings = new SettingsWindow(new Preferences(), _ => { }, () => true, _ => { }, () => { });
+            var content = (FrameworkElement)settings.Content;
+            settings.Content = null;
+            var settingsPath = Path.Combine(lang == "" ? outDir : Path.GetTempPath(), $"settings{lang}.png");
+            SavePng(settingsPath, RenderElement(content));
+            Console.WriteLine(settingsPath);
+        }
+        Texts.Current = Texts.English;
+
         foreach (var (i, f) in new[] { 0, 16, 18, 30 }.Where(i => i < frames.Count).Select(i => (i, frames[i].Image)))
             SavePng(Path.Combine(Path.GetTempPath(), $"seeclaudecode-frame-{i}.png"), f);
     }
@@ -165,6 +178,21 @@ public static class Program
         bmp.Render(root);
         bmp.Freeze();
         root.Children.Clear();
+        return bmp;
+    }
+
+    /// <summary>Any element on the backdrop with a margin around it.</summary>
+    private static BitmapSource RenderElement(FrameworkElement element)
+    {
+        var root = new Grid { Background = Background };
+        element.Margin = new Thickness(Margin);
+        root.Children.Add(element);
+        root.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        var size = root.DesiredSize;
+        root.Arrange(new Rect(size));
+        root.UpdateLayout();
+        var bmp = new RenderTargetBitmap((int)Math.Ceiling(size.Width * Scale), (int)Math.Ceiling(size.Height * Scale), 96 * Scale, 96 * Scale, PixelFormats.Pbgra32);
+        bmp.Render(root);
         return bmp;
     }
 

@@ -14,6 +14,11 @@ public partial class App : Application
     private EventServer? _server;
     private TrayIcon? _tray;
     private OverlayWindow? _window;
+    private SettingsWindow? _settings;
+    private Preferences _prefs = new();
+
+    private static readonly string PrefsFile = Path.Combine(AppContext.BaseDirectory, "preferences.json");
+    private static string WindowsLanguage => System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -27,7 +32,8 @@ public partial class App : Application
             return;
         }
 
-        Texts.Current = Texts.For(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
+        _prefs = Preferences.Load(PrefsFile);
+        Texts.Current = _prefs.TextsFor(WindowsLanguage);
 
         _mutex = new Mutex(initiallyOwned: true, MutexName, out var createdNew);
         if (!createdNew)
@@ -43,7 +49,7 @@ public partial class App : Application
         };
 
         var tracker = new SessionTracker(() => DateTime.UtcNow, TranscriptTitle.Read);
-        _window = new OverlayWindow(tracker);
+        _window = new OverlayWindow(tracker) { Preferences = _prefs };
 
         _server = new EventServer(OverlayConfig.Port, body => Dispatcher.BeginInvoke(() =>
         {
@@ -59,11 +65,38 @@ public partial class App : Application
             return;
         }
 
-        _tray = new TrayIcon(_window.ResetPosition, () => Shutdown());
+        _tray = new TrayIcon(OpenSettings, _window.ResetPosition, () => Shutdown());
 
-        var prune = new DispatcherTimer { Interval = TimeSpan.FromSeconds(60) };
-        prune.Tick += (_, _) => tracker.PruneStale(TimeSpan.FromMinutes(30), TimeSpan.FromHours(12));
+        var prune = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
+        prune.Tick += (_, _) =>
+        {
+            tracker.PruneStale(TimeSpan.FromMinutes(30), TimeSpan.FromHours(12));
+            if (_prefs.DoneDismiss == DoneDismiss.After5Minutes) tracker.DismissDoneOlderThan(Preferences.AutoDismissAfter);
+        };
         prune.Start();
+    }
+
+    private void OpenSettings()
+    {
+        if (_settings is { IsLoaded: true })
+        {
+            _settings.Activate();
+            return;
+        }
+        _settings = new SettingsWindow(_prefs, ApplyPreferences, () => StartupShortcut.Exists, StartupShortcut.Set,
+                                       () => _window?.ResetPosition());
+        _settings.Show();
+        _settings.Activate();
+    }
+
+    private void ApplyPreferences(Preferences prefs)
+    {
+        _prefs = prefs;
+        try { prefs.Save(PrefsFile); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { LogError(ex); }
+        Texts.Current = prefs.TextsFor(WindowsLanguage);
+        _tray?.UpdateTexts();
+        if (_window is not null) _window.Preferences = prefs;
     }
 
     protected override void OnExit(ExitEventArgs e)

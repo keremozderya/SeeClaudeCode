@@ -36,8 +36,23 @@ The script builds the app into `%USERPROFILE%\.claude\SeeClaudeCode`, adds hooks
 
 - **Move it:** drag the mascot or the bubble. The spot is remembered.
 - **Dismiss "Done":** click the mascot or the bubble.
-- **Reset position / Quit:** right-click the mascot icon in the notification area.
-- Over full-screen apps (videos, games) it stays on top.
+- **Settings / Reset position / Quit:** right-click the mascot icon in the notification area.
+
+### Settings
+
+<img src="docs/images/settings.png" alt="Settings window" width="420">
+
+| Setting | Choices |
+| --- | --- |
+| Over full screen (videos, games, presentations) | Always · Only questions/done (default) · Hide |
+| Show while working | On (default) · Off: only questions and "Done" appear |
+| Hide "Done" | On click (default) · After 5 minutes |
+| Sound on question / when done | On or off, each |
+| Size | Small · Normal · Large |
+| Language | Automatic (Windows language) · Türkçe · English |
+| Start with Windows | On or off |
+
+Changes apply right away and are saved in `preferences.json` next to the program.
 
 ## Uninstall
 
@@ -70,4 +85,5 @@ Claude Code'un ne yaptığını ekranın köşesinde, her şeyin üstünde göst
 - Kurulum: `powershell -ExecutionPolicy Bypass -File install.ps1`
 - Kaldırma: `powershell -ExecutionPolicy Bypass -File uninstall.ps1`
 - Taşıma: maskotu ya da balonu sürükle; yeri hatırlanır. Tepsi menüsündeki "Konumu sıfırla" sağ alta geri koyar.
+- Ayarlar: saatin yanındaki maskot simgesine sağ tık, "Ayarlar…". Tam ekranda görünme, çalışırken görünme, "Bitti"nin ne zaman kaybolacağı, sesler, boyut, dil ve Windows ile başlama buradan değişir.
 - Kapatma: saatin yanındaki maskot simgesine sağ tık, "Çıkış". Bilgisayar açılınca kendiliğinden başlar.

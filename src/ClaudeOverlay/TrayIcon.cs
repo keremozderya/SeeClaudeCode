@@ -5,18 +5,21 @@ using Drawing = System.Drawing;
 
 namespace ClaudeOverlay;
 
-/// <summary>Notification-area icon with reset-position and quit menu items. The icon is drawn from the mascot pixels.</summary>
+/// <summary>Notification-area icon with settings, reset-position and quit menu items. The icon is drawn from the mascot pixels.</summary>
 public sealed class TrayIcon : IDisposable
 {
     private readonly Forms.NotifyIcon _icon;
     private readonly Drawing.Icon _image;
+    private readonly Forms.ToolStripItem _settings, _reset, _exit;
 
-    public TrayIcon(Action onResetPosition, Action onExit)
+    public TrayIcon(Action onSettings, Action onResetPosition, Action onExit)
     {
         _image = CreateMascotIcon();
         var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add(Texts.Current.ResetPosition, null, (_, _) => onResetPosition());
-        menu.Items.Add(Texts.Current.Exit, null, (_, _) => onExit());
+        _settings = menu.Items.Add("", null, (_, _) => onSettings());
+        _reset = menu.Items.Add("", null, (_, _) => onResetPosition());
+        _exit = menu.Items.Add("", null, (_, _) => onExit());
+        UpdateTexts();
         _icon = new Forms.NotifyIcon
         {
             Icon = _image,
@@ -24,6 +27,14 @@ public sealed class TrayIcon : IDisposable
             ContextMenuStrip = menu,
             Visible = true,
         };
+    }
+
+    /// <summary>Relabels the menu in the current language.</summary>
+    public void UpdateTexts()
+    {
+        _settings.Text = Texts.Current.Settings;
+        _reset.Text = Texts.Current.ResetPosition;
+        _exit.Text = Texts.Current.Exit;
     }
 
     private static Drawing.Icon CreateMascotIcon()

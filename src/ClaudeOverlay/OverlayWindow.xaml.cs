@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Threading;
 using ClaudeOverlay.Core;
 using Microsoft.Win32;
@@ -22,6 +23,7 @@ public partial class OverlayWindow : Window
     private readonly DispatcherTimer _keepOnTop = new() { Interval = TimeSpan.FromSeconds(2) };
     private bool _dragging;
     private AnchorPoint? _anchor;
+    private Preferences _prefs = new();
 
     public OverlayWindow(SessionTracker tracker)
     {
@@ -40,12 +42,30 @@ public partial class OverlayWindow : Window
         Refresh();
     }
 
+    /// <summary>Settings in effect: size, sounds and when to show.</summary>
+    public Preferences Preferences
+    {
+        get => _prefs;
+        set
+        {
+            _prefs = value;
+            View.LayoutTransform = new ScaleTransform(value.Scale, value.Scale);
+            Refresh();
+        }
+    }
+
     /// <summary>
-    /// Shown and kept on top while there is something to show, full-screen apps included (user's choice):
-    /// re-asserting topmost every tick puts it back over a full-screen browser or video player.
+    /// Shown and kept on top while the settings say so. Re-asserting topmost every tick puts it back
+    /// over a full-screen browser or video player when it is allowed there.
     /// </summary>
     private void UpdateVisibility()
     {
+        var fullscreen = SHQueryUserNotificationState(out var state) == 0 && VisibilityPolicy.IsFullscreenState(state);
+        if (!VisibilityPolicy.ShouldShow(_tracker.Top, fullscreen, _prefs))
+        {
+            if (IsVisible) Hide();
+            return;
+        }
         if (!IsVisible) Show();
         Place();
         BringToTop();
@@ -79,10 +99,10 @@ public partial class OverlayWindow : Window
         return $"{s.Title} — {string.Join(", ", parts)}";
     }
 
-    private static void OnAlert(AlertKind kind)
+    private void OnAlert(AlertKind kind)
     {
-        if (kind == AlertKind.Done) SystemSounds.Asterisk.Play();
-        else SystemSounds.Exclamation.Play();
+        if (kind == AlertKind.Done && _prefs.SoundOnDone) SystemSounds.Asterisk.Play();
+        else if (kind == AlertKind.Asking && _prefs.SoundOnQuestion) SystemSounds.Exclamation.Play();
     }
 
     /// <summary>Bottom-right corner on the saved anchor (or the screen corner), kept on screen.</summary>
@@ -162,6 +182,9 @@ public partial class OverlayWindow : Window
 
     [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
     private static extern IntPtr SetWindowLongPtr(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
+
+    [DllImport("shell32.dll")]
+    private static extern int SHQueryUserNotificationState(out int state);
 
     [DllImport("user32.dll")]
     private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint flags);
