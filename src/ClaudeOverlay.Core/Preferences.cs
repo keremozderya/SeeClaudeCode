@@ -18,6 +18,7 @@ public sealed record Preferences
     public bool SoundOnDone { get; init; } = true;
     public OverlaySize Size { get; init; } = OverlaySize.Normal;
     public LanguagePref Language { get; init; } = LanguagePref.Auto;
+    public bool AutoUpdate { get; init; } = true;
 
     public static readonly TimeSpan AutoDismissAfter = TimeSpan.FromMinutes(5);
 
@@ -54,6 +55,7 @@ public sealed record Preferences
             SoundOnDone = BoolOr(o, nameof(SoundOnDone), d.SoundOnDone),
             Size = EnumOr(o, nameof(Size), d.Size),
             Language = EnumOr(o, nameof(Language), d.Language),
+            AutoUpdate = BoolOr(o, nameof(AutoUpdate), d.AutoUpdate),
         };
     }
 
@@ -68,6 +70,7 @@ public sealed record Preferences
             [nameof(SoundOnDone)] = SoundOnDone,
             [nameof(Size)] = Size.ToString(),
             [nameof(Language)] = Language.ToString(),
+            [nameof(AutoUpdate)] = AutoUpdate,
         };
         File.WriteAllText(path, o.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
     }

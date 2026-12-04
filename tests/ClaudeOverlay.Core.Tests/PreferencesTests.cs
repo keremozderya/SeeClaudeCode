@@ -18,6 +18,7 @@ public class PreferencesTests : IDisposable
         Assert.True(p.SoundOnDone);
         Assert.Equal(OverlaySize.Normal, p.Size);
         Assert.Equal(LanguagePref.Auto, p.Language);
+        Assert.True(p.AutoUpdate);
     }
 
     [Fact]
@@ -26,7 +27,7 @@ public class PreferencesTests : IDisposable
         var p = new Preferences
         {
             Fullscreen = FullscreenMode.Hide, ShowWhileWorking = false, DoneDismiss = DoneDismiss.After5Minutes,
-            SoundOnQuestion = false, SoundOnDone = true, Size = OverlaySize.Large, Language = LanguagePref.Turkish,
+            SoundOnQuestion = false, SoundOnDone = true, Size = OverlaySize.Large, Language = LanguagePref.Turkish, AutoUpdate = false,
         };
         p.Save(PathOf());
         Assert.Equal(p, Preferences.Load(PathOf()));

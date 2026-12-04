@@ -9,6 +9,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>SeeClaudeCode</AssemblyName>
     <RootNamespace>ClaudeOverlay</RootNamespace>
+    <Version>1.0.0</Version>
     <!-- Small always-on app: favour low memory over GC throughput. -->
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
   </PropertyGroup>
