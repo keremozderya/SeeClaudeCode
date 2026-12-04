@@ -1,0 +1,69 @@
+# SeeClaudeCode
+
+A small always-on-top Windows overlay that shows what [Claude Code](https://claude.com/claude-code) is doing. A pixel-art Claude Code mascot sits in the corner of your screen:
+
+- **Working:** the mascot types on the laptop in its lap.
+- **Question or approval:** it puts the laptop down, raises a hand and shows a thought bubble with the chat's name and the question or the command it wants to run.
+- **Finished:** a green ✓ and "Done" for that chat. Other chats keep working, and the mascot keeps typing.
+
+Several chats, background agents and notifications are shown at once (up to 5 lines in the bubble). It works with Claude Code in the terminal and in the Claude desktop app, because both read the same hook settings.
+
+> **Not an official product.** SeeClaudeCode is an independent fan project. It is not made, endorsed or supported by Anthropic. "Claude", "Claude Code" and the Claude Code mascot are Anthropic's.
+
+## Requirements
+
+- Windows 10 or 11
+- [.NET 10 SDK](https://dotnet.microsoft.com/download) (to build)
+- Claude Code
+
+## Install
+
+```powershell
+git clone https://github.com/keremozderya/SeeClaudeCode.git
+cd SeeClaudeCode
+powershell -ExecutionPolicy Bypass -File install.ps1
+```
+
+The script builds the app into `%USERPROFILE%\.claude\SeeClaudeCode`, adds hooks to `%USERPROFILE%\.claude\settings.json` (after backing it up, and without touching your other hooks), starts it, and adds it to your Startup folder.
+
+`-ExecutionPolicy Bypass` applies to that one command only; it does not change your Windows settings.
+
+## Use
+
+- **Move it:** drag the mascot or the bubble. The spot is remembered.
+- **Dismiss "Done":** click the mascot or the bubble.
+- **Reset position / Quit:** right-click the mascot icon in the notification area.
+- Over full-screen apps (videos, games) it stays on top.
+
+## Uninstall
+
+```powershell
+powershell -ExecutionPolicy Bypass -File uninstall.ps1
+```
+
+Removes the hooks, the Startup shortcut and the program folder.
+
+## How it works
+
+Claude Code [hooks](https://docs.claude.com/en/docs/claude-code/hooks) (`UserPromptSubmit`, `PreToolUse` for `AskUserQuestion`, `PostToolUse`, `PermissionRequest`, `Notification`, `Stop`, `SubagentStop`, `SessionEnd`) pipe their JSON to `curl`, which posts it to `http://localhost:47823/event`. The app accepts only local requests without a browser `Origin`, answers with an empty `204`, and updates the mascot. If the app isn't running, the hook exits silently in about 0.2 s.
+
+Chat titles are read from the chat's transcript (`custom-title` entries). Errors are logged to `%TEMP%\SeeClaudeCode.log`.
+
+Development: `dotnet test` runs the unit tests (`tests/ClaudeOverlay.Core.Tests`).
+
+## License
+
+[MIT](LICENSE). The license covers this project's code. It grants no rights to Anthropic's names, logos or mascot.
+
+---
+
+## Türkçe
+
+Claude Code'un ne yaptığını ekranın köşesinde, her şeyin üstünde gösteren küçük bir Windows uygulaması. Claude Code maskotu çalışırken kucağındaki laptopta yazar. Soru ya da onay olunca laptopu yanına bırakır, elini kaldırır ve düşünme balonunda hangi sohbette ne sorulduğunu gösterir. İş bitince yeşil ✓ ve "Bitti" çıkar; diğer sohbetler çalışmaya devam eder. Aynı anda birden fazla bildirim gösterebilir. Windows dili Türkçeyse yazılar Türkçe çıkar.
+
+> **Resmi ürün değildir.** SeeClaudeCode bağımsız bir hayran projesidir; Anthropic tarafından yapılmamış, onaylanmamış ve desteklenmemektedir. "Claude", "Claude Code" ve Claude Code maskotu Anthropic'e aittir.
+
+- Kurulum: `powershell -ExecutionPolicy Bypass -File install.ps1`
+- Kaldırma: `powershell -ExecutionPolicy Bypass -File uninstall.ps1`
+- Taşıma: maskotu ya da balonu sürükle; yeri hatırlanır. Tepsi menüsündeki "Konumu sıfırla" sağ alta geri koyar.
+- Kapatma: saatin yanındaki maskot simgesine sağ tık, "Çıkış". Bilgisayar açılınca kendiliğinden başlar.
