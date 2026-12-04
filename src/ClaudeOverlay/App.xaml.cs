@@ -83,9 +83,7 @@ public partial class App : Application
         _tray = new TrayIcon(OpenSettings, _window.ResetPosition, () => Shutdown());
         // At logon, after an update or an install, say hello: starting is otherwise invisible until
         // Claude Code does something.
-        if (greet)
-            _window.Greet(Texts.Current.ReadyTitle,
-                          afterUpdate ? string.Format(Texts.Current.UpdatedTo, Installation.VersionText) : Texts.Current.ReadyDetail);
+        if (greet) _window.Greet(Texts.Current.Hello);
 
         // Shortcuts made by older versions start without --startup: refresh them.
         if (Installation.IsInstalledCopy && StartupShortcut.Exists) StartupShortcut.Set(true, Installation.ExePath);

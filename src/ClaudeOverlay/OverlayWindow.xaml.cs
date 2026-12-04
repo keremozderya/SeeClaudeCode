@@ -74,16 +74,16 @@ public partial class OverlayWindow : Window
     }
 
     /// <summary>
-    /// Plays the ~2 s hello animation with a short message, so starting (e.g. at logon) is visible even
+    /// Plays the ~2 s hello animation with a "Hi!" bubble, so starting (e.g. at logon) is visible even
     /// when no chat is active. Activity meanwhile is shown as soon as it ends.
     /// </summary>
-    public void Greet(string title, string detail)
+    public void Greet(string text)
     {
         _greeting?.Stop();
         _greeting = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) }; // safety net
         _greeting.Tick += (_, _) => EndGreeting();
         _greeting.Start();
-        View.ShowMessage(title, detail, done: () =>
+        View.ShowHello(text, done: () =>
         {
             if (_greeting is null) return;
             _greeting.Stop();

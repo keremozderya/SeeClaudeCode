@@ -15,19 +15,15 @@ public sealed record Texts(
     string ResetPosition,
     string Exit,
     string Settings,
-    string ReadyTitle,
-    string ReadyDetail,
-    string UpdatedTo)        // {0} = version
+    string Hello)
 {
     public static readonly Texts Turkish = new(
         "Soru soruyor", "Onay", "Onay bekliyor", "(+{0} soru)", "Bitti", "Bitti · arka planda sürüyor",
-        "+{0} sohbet daha", "Soru var", "{0} soru", "Çalışıyor", "Konumu sıfırla", "Çıkış", "Ayarlar…",
-        "Selam!", "SeeClaudeCode hazır. Claude Code çalışınca burada olacağım.", "{0} sürümüne güncellendi");
+        "+{0} sohbet daha", "Soru var", "{0} soru", "Çalışıyor", "Konumu sıfırla", "Çıkış", "Ayarlar…", "Selam!");
 
     public static readonly Texts English = new(
         "Asking a question", "Approve", "Waiting for approval", "(+{0} more)", "Done", "Done · still running in background",
-        "+{0} more chats", "Question", "{0} questions", "Working", "Reset position", "Quit", "Settings…",
-        "Hi!", "SeeClaudeCode is ready. I'll show up here while Claude Code works.", "Updated to {0}");
+        "+{0} more chats", "Question", "{0} questions", "Working", "Reset position", "Quit", "Settings…", "Hi!");
 
     /// <summary>Language in use; the app sets it from the Windows UI language at startup.</summary>
     public static Texts Current { get; set; } = Turkish;

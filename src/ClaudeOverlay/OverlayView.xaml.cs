@@ -78,13 +78,19 @@ public partial class OverlayView : UserControl
 
     /// <summary>One block per question and per finished chat (title + question / approval).</summary>
     /// <summary>A one-off hello (logon, update, install): the mascot pops up and waves; <paramref name="done"/> runs after.</summary>
-    public void ShowMessage(string title, string detail, Action? done = null)
+    public void ShowHello(string text, Action? done = null)
     {
         Mascot.PlayWave(done);
         SetPulse(false);
         Badge.Visibility = Visibility.Collapsed;
         BubbleItems.Children.Clear();
-        BubbleItems.Children.Add(Block(title, LightGreenBrush, detail, first: true));
+        BubbleItems.Children.Add(new TextBlock
+        {
+            Text = text,
+            Foreground = LightGreenBrush,
+            FontWeight = FontWeights.SemiBold,
+            FontSize = 14,
+        });
         Bubble.Visibility = Visibility.Visible;
     }
 
