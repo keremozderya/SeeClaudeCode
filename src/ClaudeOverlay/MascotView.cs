@@ -113,6 +113,17 @@ public sealed class MascotView : FrameworkElement
 
     public void StopAnimation() => _timer.Stop();
 
+    /// <summary>Animation frame (arms, code, cursor, screen light); set it to draw stills.</summary>
+    public int Frame
+    {
+        get => _frame;
+        set
+        {
+            _frame = value;
+            InvalidateVisual();
+        }
+    }
+
     private void Resize()
     {
         // +1 row for the ground shadow.

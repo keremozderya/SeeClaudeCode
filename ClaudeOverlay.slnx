@@ -6,4 +6,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/ClaudeOverlay.Core.Tests/ClaudeOverlay.Core.Tests.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/PreviewRenderer/PreviewRenderer.csproj" />
+  </Folder>
 </Solution>

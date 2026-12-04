@@ -1,10 +1,14 @@
 # SeeClaudeCode
 
+<p align="center"><img src="docs/images/demo.gif" alt="The mascot types while Claude works, puts the laptop down and asks when Claude needs an answer, and shows a check when a chat is done" width="302"></p>
+
 A small always-on-top Windows overlay that shows what [Claude Code](https://claude.com/claude-code) is doing. A pixel-art Claude Code mascot sits in the corner of your screen:
 
 - **Working:** the mascot types on the laptop in its lap.
 - **Question or approval:** it puts the laptop down, raises a hand and shows a thought bubble with the chat's name and the question or the command it wants to run.
 - **Finished:** a green ✓ and "Done" for that chat. Other chats keep working, and the mascot keeps typing.
+
+![Working, asking, and done while another chat is still working](docs/images/states.png)
 
 Several chats, background agents and notifications are shown at once (up to 5 lines in the bubble). It works with Claude Code in the terminal and in the Claude desktop app, because both read the same hook settings.
 
@@ -49,7 +53,7 @@ Claude Code [hooks](https://docs.claude.com/en/docs/claude-code/hooks) (`UserPro
 
 Chat titles are read from the chat's transcript (`custom-title` entries). Errors are logged to `%TEMP%\SeeClaudeCode.log`.
 
-Development: `dotnet test` runs the unit tests (`tests/ClaudeOverlay.Core.Tests`).
+Development: `dotnet test` runs the unit tests (`tests/ClaudeOverlay.Core.Tests`). `dotnet run --project tools/PreviewRenderer` regenerates the images in `docs/images` from the real overlay view.
 
 ## License
 

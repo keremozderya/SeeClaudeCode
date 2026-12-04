@@ -1,0 +1,34 @@
+<UserControl x:Class="ClaudeOverlay.OverlayView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:ClaudeOverlay"
+             FontFamily="Segoe UI">
+    <StackPanel HorizontalAlignment="Right">
+        <!-- Thought bubble: a cloud card plus two shrinking dots that lead down to the mascot's head. -->
+        <StackPanel x:Name="Bubble" Visibility="Collapsed" HorizontalAlignment="Right" Cursor="Hand">
+            <Border Background="#F21F1E1D" BorderBrush="#33FFFFFF" BorderThickness="1"
+                    CornerRadius="18" Padding="14,10" MaxWidth="300" HorizontalAlignment="Right">
+                <StackPanel x:Name="BubbleItems" />
+            </Border>
+            <Ellipse Width="14" Height="14" Fill="#F21F1E1D" Stroke="#33FFFFFF" StrokeThickness="1"
+                     HorizontalAlignment="Right" Margin="0,5,86,0" />
+            <Ellipse Width="8" Height="8" Fill="#F21F1E1D" Stroke="#33FFFFFF" StrokeThickness="1"
+                     HorizontalAlignment="Right" Margin="0,3,78,0" />
+        </StackPanel>
+        <Grid Margin="0,10,8,0" HorizontalAlignment="Right">
+            <Border x:Name="Plate" Background="#D91F1E1D" CornerRadius="14" Padding="10"
+                    BorderThickness="2" Cursor="Hand">
+                <Border.BorderBrush>
+                    <SolidColorBrush x:Name="PlateBorder" Color="#F2A93B" Opacity="0" />
+                </Border.BorderBrush>
+                <local:MascotView x:Name="Mascot" />
+            </Border>
+            <Border x:Name="Badge" Visibility="Collapsed" Width="22" Height="22" CornerRadius="11"
+                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-8,-8,0"
+                    BorderBrush="#1F1E1D" BorderThickness="2" IsHitTestVisible="False">
+                <TextBlock x:Name="BadgeText" Foreground="White" FontWeight="Bold" FontSize="12"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+        </Grid>
+    </StackPanel>
+</UserControl>

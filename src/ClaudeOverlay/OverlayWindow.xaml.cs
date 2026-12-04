@@ -2,18 +2,15 @@ using System.IO;
 using System.Media;
 using System.Runtime.InteropServices;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
-using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using ClaudeOverlay.Core;
 using Microsoft.Win32;
 
 namespace ClaudeOverlay;
 
-/// <summary>Always-on-top corner window: mascot plate, status badge and thought bubble.</summary>
+/// <summary>Always-on-top, draggable corner window hosting the <see cref="OverlayView"/>.</summary>
 public partial class OverlayWindow : Window
 {
     private const double EdgeGap = 16;
@@ -21,14 +18,8 @@ public partial class OverlayWindow : Window
 
     private static readonly string PositionFile = Path.Combine(AppContext.BaseDirectory, "position.json");
 
-    private static readonly Brush AmberBrush = new SolidColorBrush(Color.FromRgb(0xF2, 0xA9, 0x3B));
-    private static readonly Brush GreenBrush = new SolidColorBrush(Color.FromRgb(0x4C, 0xAF, 0x50));
-    private static readonly Brush LightGreenBrush = new SolidColorBrush(Color.FromRgb(0x7C, 0xC4, 0x7F));
-    private static readonly Brush BubbleTextBrush = new SolidColorBrush(Color.FromRgb(0xE8, 0xE6, 0xE3));
-
     private readonly SessionTracker _tracker;
     private readonly DispatcherTimer _keepOnTop = new() { Interval = TimeSpan.FromSeconds(2) };
-    private bool _pulsing;
     private bool _dragging;
     private AnchorPoint? _anchor;
 
@@ -40,8 +31,7 @@ public partial class OverlayWindow : Window
         _tracker.Alert += OnAlert;
 
         _anchor = OverlayPlacement.Load(PositionFile);
-        Plate.MouseLeftButtonDown += OnPressed;
-        Bubble.MouseLeftButtonDown += OnPressed;
+        View.Pressed += OnPressed;
         SizeChanged += (_, _) => Place();
         SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.BeginInvoke(Place);
         SourceInitialized += (_, _) => MakeToolWindow();
@@ -67,21 +57,12 @@ public partial class OverlayWindow : Window
         if (top is null)
         {
             _keepOnTop.Stop();
-            Mascot.StopAnimation();
-            SetPulse(false);
+            View.Stop();
             Hide();
             return;
         }
 
-        // Asking: laptop down beside it, hand up. Working (any chat, even if another finished): laptop
-        // on the lap, typing. Only finished: laptop beside it, resting.
-        var asking = top == SessionStatus.Asking;
-        if (asking) Mascot.Show(MascotPose.Side, typing: false, handUp: true);
-        else if (_tracker.AnyWorking) Mascot.Show(MascotPose.Lap, typing: true, handUp: false);
-        else Mascot.Show(MascotPose.Side, typing: false, handUp: false);
-        SetPulse(asking);
-        ShowBadge(top.Value);
-        ShowBubble();
+        View.Update(_tracker.Sessions, top.Value, _tracker.AnyWorking);
         ToolTip = string.Join("\n", _tracker.Sessions.Select(Describe));
 
         UpdateVisibility();
@@ -102,88 +83,6 @@ public partial class OverlayWindow : Window
     {
         if (kind == AlertKind.Done) SystemSounds.Asterisk.Play();
         else SystemSounds.Exclamation.Play();
-    }
-
-    private void ShowBadge(SessionStatus status)
-    {
-        switch (status)
-        {
-            case SessionStatus.Asking:
-                Badge.Background = AmberBrush;
-                BadgeText.Text = "?";
-                Badge.Visibility = Visibility.Visible;
-                break;
-            case SessionStatus.Done:
-                Badge.Background = GreenBrush;
-                BadgeText.Text = "✓";
-                Badge.Visibility = Visibility.Visible;
-                break;
-            default:
-                Badge.Visibility = Visibility.Collapsed;
-                break;
-        }
-    }
-
-    /// <summary>Thought bubble: one block per waiting or finished chat (title + question / approval).</summary>
-    private void ShowBubble()
-    {
-        var content = BubbleContent.Build(_tracker.Sessions);
-        BubbleItems.Children.Clear();
-        for (var i = 0; i < content.Items.Count; i++)
-        {
-            var item = content.Items[i];
-            var block = new StackPanel { Margin = new Thickness(0, i == 0 ? 0 : 8, 0, 0) };
-            block.Children.Add(new TextBlock
-            {
-                Text = (item.Asking ? "? " : "✓ ") + item.Title,
-                Foreground = item.Asking ? AmberBrush : LightGreenBrush,
-                FontWeight = FontWeights.SemiBold,
-                FontSize = 13,
-                TextTrimming = TextTrimming.CharacterEllipsis,
-            });
-            block.Children.Add(new TextBlock
-            {
-                Text = item.Detail,
-                Foreground = BubbleTextBrush,
-                FontSize = 12.5,
-                TextWrapping = TextWrapping.Wrap,
-                TextTrimming = TextTrimming.CharacterEllipsis,
-                MaxHeight = 36, // two lines
-            });
-            BubbleItems.Children.Add(block);
-        }
-        if (content.More > 0)
-        {
-            BubbleItems.Children.Add(new TextBlock
-            {
-                Text = string.Format(Texts.Current.MoreChats, content.More),
-                Foreground = BubbleTextBrush,
-                FontSize = 12,
-                FontStyle = FontStyles.Italic,
-                Margin = new Thickness(0, 8, 0, 0),
-            });
-        }
-        Bubble.Visibility = content.Items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-    }
-
-    private void SetPulse(bool on)
-    {
-        if (on == _pulsing) return;
-        _pulsing = on;
-        if (on)
-        {
-            var pulse = new DoubleAnimation(0.15, 1, TimeSpan.FromSeconds(0.5))
-            {
-                AutoReverse = true,
-                RepeatBehavior = RepeatBehavior.Forever,
-            };
-            PlateBorder.BeginAnimation(Brush.OpacityProperty, pulse);
-        }
-        else
-        {
-            PlateBorder.BeginAnimation(Brush.OpacityProperty, null);
-            PlateBorder.Opacity = 0;
-        }
     }
 
     /// <summary>Bottom-right corner on the saved anchor (or the screen corner), kept on screen.</summary>
