@@ -45,7 +45,7 @@ public static class Program
             {
                 tracker.Apply(Ev("web", HookKind.UserPromptSubmit));
                 tracker.Apply(Ev("docs", HookKind.UserPromptSubmit));
-            }, 16),
+            }, 10),
             ("approval", () => tracker.Apply(Ev("web", HookKind.PermissionRequest, "Bash") with { ToolDetail = "git push origin main" }), 12),
             ("two-questions", () => tracker.Apply(Ev("docs", HookKind.PreToolUse, "AskUserQuestion") with
             {
@@ -55,8 +55,8 @@ public static class Program
             {
                 tracker.Apply(Ev("web", HookKind.PostToolUse, "Bash"));
                 tracker.Apply(Ev("docs", HookKind.PostToolUse, "AskUserQuestion"));
-            }, 10),
-            ("done-while-working", () => tracker.Apply(Ev("docs", HookKind.Stop)), 16),
+            }, 6),
+            ("done-while-working", () => tracker.Apply(Ev("docs", HookKind.Stop)), 10),
             ("all-done", () => tracker.Apply(Ev("web", HookKind.Stop)), 12),
         };
 

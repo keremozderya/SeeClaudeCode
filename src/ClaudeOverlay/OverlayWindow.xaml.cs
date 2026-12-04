@@ -14,7 +14,7 @@ namespace ClaudeOverlay;
 /// <summary>Always-on-top, draggable corner window hosting the <see cref="OverlayView"/>.</summary>
 public partial class OverlayWindow : Window
 {
-    private const double EdgeGap = 16;
+    private const double EdgeGap = 4; // plus the view's 12 px shadow margin = 16 from the screen edge
     private const double ClickSlop = 4; // px a press may move and still count as a click
 
     private static readonly string PositionFile = Path.Combine(AppContext.BaseDirectory, "position.json");

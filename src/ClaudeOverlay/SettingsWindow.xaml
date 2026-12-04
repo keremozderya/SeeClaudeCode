@@ -6,6 +6,10 @@
         ResizeMode="NoResize" SizeToContent="WidthAndHeight" Topmost="True"
         WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="13">
     <Window.Resources>
+        <ResourceDictionary>
+        <ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary Source="Glass.xaml" />
+        </ResourceDictionary.MergedDictionaries>
         <!-- One option of a segmented choice. -->
         <Style x:Key="Seg" TargetType="RadioButton">
             <Setter Property="Foreground" Value="#E8E6E3" />
@@ -66,9 +70,10 @@
                 </Trigger>
             </Style.Triggers>
         </Style>
+        </ResourceDictionary>
     </Window.Resources>
 
-    <Border Background="#1F1E1D" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="14" Padding="18,14">
+    <Border Background="{StaticResource GlassFillSolid}" BorderBrush="{StaticResource GlassEdge}" BorderThickness="1" CornerRadius="16" Padding="18,14" Margin="14" Effect="{StaticResource GlassShadow}">
         <StackPanel>
             <DockPanel x:Name="TitleBar" Margin="0,0,0,14" Background="Transparent">
                 <Button x:Name="CloseButton" DockPanel.Dock="Right" Style="{StaticResource Link}" Content="✕" FontSize="14" />

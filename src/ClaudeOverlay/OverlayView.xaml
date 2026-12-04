@@ -3,29 +3,41 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:ClaudeOverlay"
              FontFamily="Segoe UI">
-    <StackPanel HorizontalAlignment="Right">
-        <!-- Thought bubble: a cloud card plus two shrinking dots that lead down to the mascot's head. -->
+    <UserControl.Resources>
+        <ResourceDictionary Source="Glass.xaml" />
+    </UserControl.Resources>
+
+    <!-- The margin leaves room for the glass shadow inside the transparent window. -->
+    <StackPanel HorizontalAlignment="Right" Margin="12">
+        <!-- Thought bubble: a glass card plus two shrinking glass dots that lead down to the mascot's head. -->
         <StackPanel x:Name="Bubble" Visibility="Collapsed" HorizontalAlignment="Right" Cursor="Hand">
-            <Border Background="#F21F1E1D" BorderBrush="#33FFFFFF" BorderThickness="1"
-                    CornerRadius="18" Padding="14,10" MaxWidth="300" HorizontalAlignment="Right">
-                <StackPanel x:Name="BubbleItems" />
-            </Border>
-            <Ellipse Width="14" Height="14" Fill="#F21F1E1D" Stroke="#33FFFFFF" StrokeThickness="1"
-                     HorizontalAlignment="Right" Margin="0,5,86,0" />
-            <Ellipse Width="8" Height="8" Fill="#F21F1E1D" Stroke="#33FFFFFF" StrokeThickness="1"
-                     HorizontalAlignment="Right" Margin="0,3,78,0" />
+            <Grid MaxWidth="300" HorizontalAlignment="Right" Effect="{StaticResource GlassShadow}">
+                <Border Background="{StaticResource GlassFill}" BorderBrush="{StaticResource GlassEdge}"
+                        BorderThickness="1" CornerRadius="18" />
+                <Border Background="{StaticResource GlassSheen}" CornerRadius="18" Margin="1" IsHitTestVisible="False" />
+                <StackPanel x:Name="BubbleItems" Margin="15,11" />
+            </Grid>
+            <Ellipse Width="14" Height="14" Fill="{StaticResource GlassFill}" Stroke="{StaticResource GlassEdge}"
+                     StrokeThickness="1" HorizontalAlignment="Right" Margin="0,5,86,0" Effect="{StaticResource GlassShadow}" />
+            <Ellipse Width="8" Height="8" Fill="{StaticResource GlassFill}" Stroke="{StaticResource GlassEdge}"
+                     StrokeThickness="1" HorizontalAlignment="Right" Margin="0,3,78,0" />
         </StackPanel>
         <Grid Margin="0,10,8,0" HorizontalAlignment="Right">
-            <Border x:Name="Plate" Background="#D91F1E1D" CornerRadius="14" Padding="10"
-                    BorderThickness="2" Cursor="Hand">
-                <Border.BorderBrush>
-                    <SolidColorBrush x:Name="PlateBorder" Color="#F2A93B" Opacity="0" />
-                </Border.BorderBrush>
-                <local:MascotView x:Name="Mascot" />
-            </Border>
+            <Grid x:Name="Plate" Cursor="Hand" Effect="{StaticResource GlassShadow}">
+                <Border Background="{StaticResource GlassFill}" BorderBrush="{StaticResource GlassEdge}"
+                        BorderThickness="1" CornerRadius="16" />
+                <Border Background="{StaticResource GlassSheen}" CornerRadius="16" Margin="1" IsHitTestVisible="False" />
+                <local:MascotView x:Name="Mascot" Margin="11" />
+                <!-- Amber ring that pulses while a question is waiting. -->
+                <Border CornerRadius="16" BorderThickness="2" IsHitTestVisible="False">
+                    <Border.BorderBrush>
+                        <SolidColorBrush x:Name="PlateBorder" Color="#F2A93B" Opacity="0" />
+                    </Border.BorderBrush>
+                </Border>
+            </Grid>
             <Border x:Name="Badge" Visibility="Collapsed" Width="22" Height="22" CornerRadius="11"
                     HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-8,-8,0"
-                    BorderBrush="#1F1E1D" BorderThickness="2" IsHitTestVisible="False">
+                    BorderBrush="#E6FFFFFF" BorderThickness="1.5" IsHitTestVisible="False">
                 <TextBlock x:Name="BadgeText" Foreground="White" FontWeight="Bold" FontSize="12"
                            HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Border>

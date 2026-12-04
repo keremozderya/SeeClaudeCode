@@ -7,6 +7,10 @@
         ResizeMode="NoResize" SizeToContent="WidthAndHeight" Topmost="True"
         WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="13">
     <Window.Resources>
+        <ResourceDictionary>
+        <ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary Source="Glass.xaml" />
+        </ResourceDictionary.MergedDictionaries>
         <Style x:Key="Primary" TargetType="Button">
             <Setter Property="Foreground" Value="White" />
             <Setter Property="Cursor" Value="Hand" />
@@ -46,9 +50,10 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        </ResourceDictionary>
     </Window.Resources>
 
-    <Border Background="#1F1E1D" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="14" Padding="22,18" Width="440">
+    <Border Background="{StaticResource GlassFillSolid}" BorderBrush="{StaticResource GlassEdge}" BorderThickness="1" CornerRadius="16" Padding="22,18" Margin="14" Effect="{StaticResource GlassShadow}" Width="440">
         <StackPanel>
             <DockPanel Margin="0,0,0,12">
                 <Border Background="#D91F1E1D" CornerRadius="10" Padding="6" DockPanel.Dock="Left" Margin="0,0,14,0">

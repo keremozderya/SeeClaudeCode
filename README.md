@@ -11,6 +11,8 @@ A small always-on-top Windows overlay that shows what [Claude Code](https://clau
 
 ![Working, asking, and done while another chat is still working](docs/images/states.png)
 
+The mascot plate, the thought bubble and the windows use a translucent "liquid glass" look: a dark tint that keeps text readable, a soft sheen on top and a light-catching rim.
+
 Several chats, background agents and notifications are shown at once (up to 5 lines in the bubble). It works with Claude Code in the terminal and in the Claude desktop app, because both read the same hook settings.
 
 > **Not an official product.** SeeClaudeCode is an independent fan project. It is not made, endorsed or supported by Anthropic. "Claude", "Claude Code" and the Claude Code mascot are Anthropic's.
@@ -90,7 +92,7 @@ Development: `dotnet test` runs the unit tests (`tests/ClaudeOverlay.Core.Tests`
 
 ## Türkçe
 
-Claude Code'un ne yaptığını ekranın köşesinde, her şeyin üstünde gösteren küçük bir Windows uygulaması. Bilgisayar açılınca maskot sağ alttan çıkıp el sallar ve "Selam!" der. Claude Code maskotu çalışırken kucağındaki laptopta yazar. Soru ya da onay olunca laptopu yanına bırakır, elini kaldırır ve düşünme balonunda hangi sohbette ne sorulduğunu gösterir. İş bitince yeşil ✓ ve "Bitti" çıkar; diğer sohbetler çalışmaya devam eder. Aynı anda birden fazla bildirim gösterebilir. Windows dili Türkçeyse yazılar Türkçe çıkar.
+Claude Code'un ne yaptığını ekranın köşesinde, her şeyin üstünde gösteren küçük bir Windows uygulaması. Bilgisayar açılınca maskot sağ alttan çıkıp el sallar ve "Selam!" der. Plaka, balon ve pencereler yarı saydam "liquid glass" görünümündedir. Claude Code maskotu çalışırken kucağındaki laptopta yazar. Soru ya da onay olunca laptopu yanına bırakır, elini kaldırır ve düşünme balonunda hangi sohbette ne sorulduğunu gösterir. İş bitince yeşil ✓ ve "Bitti" çıkar; diğer sohbetler çalışmaya devam eder. Aynı anda birden fazla bildirim gösterebilir. Windows dili Türkçeyse yazılar Türkçe çıkar.
 
 > **Resmi ürün değildir.** SeeClaudeCode bağımsız bir hayran projesidir; Anthropic tarafından yapılmamış, onaylanmamış ve desteklenmemektedir. "Claude", "Claude Code" ve Claude Code maskotu Anthropic'e aittir.
 
