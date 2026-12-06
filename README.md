@@ -6,7 +6,7 @@ A small always-on-top Windows overlay that shows what [Claude Code](https://clau
 
 - **Hello:** when Windows starts (and after an update or install) the mascot pops up, waves and says "Hi!" for about 2 seconds.
 - **Working:** the mascot types on the laptop in its lap.
-- **Question or approval:** it puts the laptop down, raises a hand and shows a thought bubble with the chat's name and the question or the command it wants to run.
+- **Question or approval:** a multiple-choice question, a permission request, a plan waiting for approval, or a reply that ends with a question. It puts the laptop down, raises a hand and shows a thought bubble with the chat's name and the question or the command it wants to run.
 - **Finished:** a green ✓ and "Done" for that chat. Other chats keep working, and the mascot keeps typing.
 
 ![Working, asking, and done while another chat is still working](docs/images/states.png)
@@ -80,7 +80,7 @@ powershell -ExecutionPolicy Bypass -File uninstall.ps1
 
 Claude Code [hooks](https://docs.claude.com/en/docs/claude-code/hooks) (`UserPromptSubmit`, `PreToolUse` for `AskUserQuestion`, `PostToolUse`, `PermissionRequest`, `Notification`, `Stop`, `SubagentStop`, `SessionEnd`) pipe their JSON to `curl`, which posts it to `http://localhost:47823/event`. The app accepts only local requests without a browser `Origin`, answers with an empty `204`, and updates the mascot. If the app isn't running, the hook exits silently in about 0.2 s.
 
-Chat titles are read from the chat's transcript (`custom-title` entries). Errors are logged to `%TEMP%\SeeClaudeCode.log`.
+Chat titles are read from the chat's transcript (`custom-title` entries); when a turn ends, its last message is checked for a closing question. Errors are logged to `%TEMP%\SeeClaudeCode.log`; every hook event received (kind and tool only, no text) goes to `%TEMP%\SeeClaudeCode-events.log`.
 
 Release: `powershell -ExecutionPolicy Bypass -File release.ps1 -Version 1.2.3 -Publish` builds the stand-alone exe and creates the GitHub release.
 
