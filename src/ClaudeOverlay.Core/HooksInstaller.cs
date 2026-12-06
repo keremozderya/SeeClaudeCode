@@ -9,14 +9,14 @@ namespace ClaudeOverlay.Core;
 public static class HooksInstaller
 {
     public const string Command =
-        "curl -s -o /dev/null --max-time 1 -X POST -H 'Content-Type: application/json' --data-binary @- http://localhost:47823/event?pid=$PPID >/dev/null 2>&1 || true";
+        "curl -s -o /dev/null --max-time 1 -X POST -H 'Content-Type: application/json' --data-binary @- \"http://localhost:47823/event?pid=$(cat /proc/$$/winpid 2>/dev/null)\" >/dev/null 2>&1 || true";
 
     public static readonly string[] Events =
         ["UserPromptSubmit", "PreToolUse", "PostToolUse", "PermissionRequest", "Notification", "Stop", "SubagentStop", "SessionEnd"];
 
-    // PreToolUse only matters for AskUserQuestion; PostToolUse (*) already marks Working.
+    // PreToolUse only matters for AskUserQuestion and ExitPlanMode (plan approval); PostToolUse (*) already marks Working.
     // Keeping PreToolUse narrow halves the per-tool-call hook cost.
-    private static readonly Dictionary<string, string> Matchers = new() { ["PreToolUse"] = "AskUserQuestion" };
+    private static readonly Dictionary<string, string> Matchers = new() { ["PreToolUse"] = "AskUserQuestion|ExitPlanMode" };
 
     // Events whose hooks take no matcher.
     private static readonly HashSet<string> NoMatcher = ["UserPromptSubmit", "Stop", "SubagentStop", "SessionEnd"];
@@ -76,8 +76,15 @@ public static class HooksInstaller
             .SelectMany(g => g?["hooks"] as JsonArray ?? [])
             .Where(IsOurs).ToList() ?? []);
         if (ours.Values.All(l => l.Count == 0)) return false;
+        if (Events.Any(ev => HasOutdatedMatcher(hooks[ev] as JsonArray, ev))) return true;
         return ours.Values.Any(l => l.Count == 0 || l.Any(h => h?["command"]?.GetValue<string>() != Command));
     }
+
+    private static string? ExpectedMatcher(string ev) => NoMatcher.Contains(ev) ? null : Matchers.GetValueOrDefault(ev, "*");
+
+    private static bool HasOutdatedMatcher(JsonArray? groups, string ev) =>
+        groups?.Any(g => g?["hooks"] is JsonArray hs && hs.Any(IsOurs)
+            && g["matcher"]?.GetValue<string>() != ExpectedMatcher(ev)) == true;
 
     public static void InstallFile(string path) => Rewrite(path, Install);
 

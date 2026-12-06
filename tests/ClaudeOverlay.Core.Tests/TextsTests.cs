@@ -21,6 +21,13 @@ public class TextsTests : IDisposable
     }
 
     [Fact]
+    public void Plan_approval_in_both_languages()
+    {
+        Assert.Equal("Plan onayı bekliyor", Texts.Turkish.PlanApproval);
+        Assert.Equal("Plan waiting for approval", Texts.English.PlanApproval);
+    }
+
+    [Fact]
     public void Tracker_and_bubble_use_current_language()
     {
         Texts.Current = Texts.English;

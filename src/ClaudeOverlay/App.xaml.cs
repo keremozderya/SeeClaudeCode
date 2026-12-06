@@ -63,13 +63,16 @@ public partial class App : Application
             args.Handled = true;
         };
 
-        var tracker = new SessionTracker(() => DateTime.UtcNow, TranscriptTitle.Read);
+        var tracker = new SessionTracker(() => DateTime.UtcNow, TranscriptTitle.Read, p => TranscriptTail.LastAssistantText(p));
         _window = new OverlayWindow(tracker) { Preferences = _prefs };
 
         // pid: the Claude Code process that ran the hook, used to bring a terminal chat to the front.
         _server = new EventServer(OverlayConfig.Port, (body, pid) => Dispatcher.BeginInvoke(() =>
         {
-            if (HookEvent.Parse(body) is { } ev) tracker.Apply(ev with { Pid = pid });
+            if (HookEvent.Parse(body) is not { } parsed) return;
+            var ev = parsed with { Pid = pid };
+            EventLog.Write(ev);
+            tracker.Apply(ev);
         }));
         try
         {

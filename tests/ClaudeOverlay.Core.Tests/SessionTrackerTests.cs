@@ -432,4 +432,70 @@ public class SessionTrackerTests
         Assert.Equal(22, s.Pid);
         Assert.Equal("T2", s.TranscriptPath);
     }
+
+    [Fact]
+    public void Stop_with_question_message_is_asking_not_done()
+    {
+        var t = new SessionTracker(() => _now, lastMessageLookup: _ => "Bilgi.\nHangisini istersin?");
+        var alerts = new List<AlertKind>();
+        t.Alert += alerts.Add;
+        t.Apply(Ev("a", HookKind.UserPromptSubmit));
+        t.Apply(Ev("a", HookKind.Stop));
+        var s = t.Sessions.Single();
+        Assert.Equal("Hangisini istersin?", s.Waiting);
+        Assert.Equal(SessionStatus.Asking, s.Status);
+        Assert.False(s.Done);
+        Assert.False(s.Working);
+        Assert.Equal(SessionStatus.Asking, t.Top);
+        Assert.Equal([AlertKind.Asking], alerts);
+    }
+
+    [Fact]
+    public void Stop_with_statement_is_done()
+    {
+        var t = new SessionTracker(() => _now, lastMessageLookup: _ => "Hepsi tamam.");
+        t.Apply(Ev("a", HookKind.Stop));
+        Assert.Equal(SessionStatus.Done, t.Top);
+        Assert.True(t.Sessions.Single().Done);
+    }
+
+    [Fact]
+    public void Next_prompt_clears_stop_question()
+    {
+        var t = new SessionTracker(() => _now, lastMessageLookup: _ => "Devam?");
+        t.Apply(Ev("a", HookKind.Stop));
+        t.Apply(Ev("a", HookKind.UserPromptSubmit));
+        Assert.Equal(SessionStatus.Working, t.Top);
+        Assert.Empty(t.Sessions.Single().Questions);
+    }
+
+    [Fact]
+    public void Idle_prompt_does_not_clear_stop_question()
+    {
+        var t = new SessionTracker(() => _now, lastMessageLookup: _ => "Devam?");
+        t.Apply(Ev("a", HookKind.Stop));
+        t.Apply(Ev("a", HookKind.Notification, ntype: "idle_prompt"));
+        Assert.Equal(SessionStatus.Asking, t.Top);
+    }
+
+    [Fact]
+    public void Stop_looks_up_message_with_transcript_path()
+    {
+        string? seen = null;
+        var t = new SessionTracker(() => _now, lastMessageLookup: p => { seen = p; return null; });
+        t.Apply(Ev("a", HookKind.Stop) with { TranscriptPath = @"C:\t.jsonl" });
+        Assert.Equal(@"C:\t.jsonl", seen);
+        Assert.Equal(SessionStatus.Done, t.Top);
+    }
+
+    [Fact]
+    public void ExitPlanMode_is_asking_with_plan_text_until_post_tool_use()
+    {
+        _t.Apply(Ev("a", HookKind.PreToolUse, tool: "ExitPlanMode"));
+        Assert.Equal(SessionStatus.Asking, _t.Top);
+        Assert.Equal(Texts.Current.PlanApproval, _t.Sessions.Single().Waiting);
+        Assert.Equal([AlertKind.Asking], _alerts);
+        _t.Apply(Ev("a", HookKind.PostToolUse, tool: "ExitPlanMode"));
+        Assert.Equal(SessionStatus.Working, _t.Top);
+    }
 }

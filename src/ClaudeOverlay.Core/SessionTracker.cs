@@ -40,7 +40,11 @@ public sealed record SessionInfo(string Id, string Folder, DateTime LastUpdateUt
 /// Not thread-safe: call from one thread (the UI dispatcher).
 /// </summary>
 /// <param name="titleLookup">Transcript path to chat title (null when unknown); see <see cref="TranscriptTitle.Read"/>.</param>
-public sealed class SessionTracker(Func<DateTime> utcNow, Func<string?, string?>? titleLookup = null)
+/// <param name="lastMessageLookup">Transcript path to the last assistant text (null when unknown); see <see cref="TranscriptTail.LastAssistantText"/>. A turn ending in a question shows as Asking, not Done.</param>
+public sealed class SessionTracker(
+    Func<DateTime> utcNow,
+    Func<string?, string?>? titleLookup = null,
+    Func<string?, string?>? lastMessageLookup = null)
 {
     private static readonly HashSet<string> AskingNotificationTypes = ["permission_prompt", "elicitation_dialog"];
 
@@ -145,7 +149,7 @@ public sealed class SessionTracker(Func<DateTime> utcNow, Func<string?, string?>
                 state.Asking.Remove(MainAgent);
                 break;
 
-            case HookKind.PreToolUse when e.ToolName == "AskUserQuestion":
+            case HookKind.PreToolUse when e.ToolName is "AskUserQuestion" or "ExitPlanMode":
             case HookKind.PermissionRequest:
             case HookKind.Notification:
                 // A permission notification usually follows a PermissionRequest; keep that richer text.
@@ -167,6 +171,14 @@ public sealed class SessionTracker(Func<DateTime> utcNow, Func<string?, string?>
                 break;
 
             case HookKind.Stop:
+                var question = QuestionText.Extract(lastMessageLookup?.Invoke(e.TranscriptPath));
+                if (question is not null)
+                {
+                    state.MainWorking = false;
+                    if (!state.Asking.ContainsKey(MainAgent)) alert = AlertKind.Asking;
+                    state.Asking[MainAgent] = (question, ++_seq);
+                    break;
+                }
                 state.MainWorking = false;
                 state.Asking.Remove(MainAgent);
                 if (!state.Done) alert = AlertKind.Done;
@@ -283,6 +295,7 @@ public sealed class SessionTracker(Func<DateTime> utcNow, Func<string?, string?>
         {
             case HookKind.PreToolUse:
                 var t = Texts.Current;
+                if (e.ToolName == "ExitPlanMode") return t.PlanApproval;
                 if (e.Questions is not { Count: > 0 } qs) return t.AskingFallback;
                 return qs.Count > 1 ? $"{qs[0]} {string.Format(t.MoreQuestions, qs.Count - 1)}" : qs[0];
             case HookKind.PermissionRequest:

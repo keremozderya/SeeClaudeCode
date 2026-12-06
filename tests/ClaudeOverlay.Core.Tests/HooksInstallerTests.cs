@@ -50,7 +50,7 @@ public class HooksInstallerTests
         Assert.Equal(5, hook["timeout"]!.GetValue<int>());
         Assert.Null(hooks["Stop"]![0]!["matcher"]);
         Assert.Null(hooks["SubagentStop"]![0]!["matcher"]);
-        Assert.Equal("AskUserQuestion", hooks["PreToolUse"]![0]!["matcher"]!.GetValue<string>());
+        Assert.Equal("AskUserQuestion|ExitPlanMode", hooks["PreToolUse"]![0]!["matcher"]!.GetValue<string>());
         Assert.Equal("*", hooks["PostToolUse"]![0]!["matcher"]!.GetValue<string>());
     }
 
@@ -87,7 +87,8 @@ public class HooksInstallerTests
     {
         Assert.Contains(">/dev/null 2>&1 || true", HooksInstaller.Command);
         Assert.Contains("--max-time 1", HooksInstaller.Command);
-        Assert.Contains("http://localhost:47823/event?pid=$PPID", HooksInstaller.Command);
+        // Git Bash's $PPID is an MSYS number (often 1); /proc/$$/winpid is the real Windows pid of the hook shell.
+        Assert.Contains("\"http://localhost:47823/event?pid=$(cat /proc/$$/winpid 2>/dev/null)\"", HooksInstaller.Command);
     }
 
     [Fact]
@@ -143,8 +144,13 @@ public class HooksInstallerTests
     [Fact]
     public void NeedsUpdate_true_for_old_command()
     {
-        var current = HooksInstaller.Install("{}");
-        Assert.True(HooksInstaller.NeedsUpdate(current.Replace(HooksInstaller.Command, OldCommand)));
+        // Swap the command inside the parsed JSON (the serialized form escapes its quotes).
+        var root = JsonNode.Parse(HooksInstaller.Install("{}"))!;
+        foreach (var (_, groups) in root["hooks"]!.AsObject())
+            foreach (var group in groups!.AsArray())
+                foreach (var hook in group!["hooks"]!.AsArray())
+                    hook!["command"] = OldCommand;
+        Assert.True(HooksInstaller.NeedsUpdate(root.ToJsonString()));
     }
 
     [Fact]
@@ -168,5 +174,21 @@ public class HooksInstallerTests
         var root = JsonNode.Parse(HooksInstaller.Install("{}"))!.AsObject();
         root["hooks"]!.AsObject().Remove("Stop");
         Assert.True(HooksInstaller.NeedsUpdate(root.ToJsonString()));
+    }
+
+    [Fact]
+    public void NeedsUpdate_true_when_matcher_is_outdated()
+    {
+        var root = JsonNode.Parse(HooksInstaller.Install("{}"))!.AsObject();
+        root["hooks"]!["PreToolUse"]![0]!["matcher"] = "AskUserQuestion";
+        Assert.True(HooksInstaller.NeedsUpdate(root.ToJsonString()));
+    }
+
+    [Fact]
+    public void NeedsUpdate_ignores_matchers_of_other_peoples_groups()
+    {
+        var root = JsonNode.Parse(HooksInstaller.Install(Existing))!.AsObject();
+        root["hooks"]!["PostToolUse"]![0]!["matcher"] = "Edit";
+        Assert.False(HooksInstaller.NeedsUpdate(root.ToJsonString()));
     }
 }
